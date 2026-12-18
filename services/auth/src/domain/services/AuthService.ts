@@ -27,4 +27,8 @@ export class AuthService {
         const hash = await this.hasher.hash(password)
         return this.playerRepo.updatePasswordHash(username, hash)
     }
+
+    async unregister(username: string) {
+        return this.playerRepo.deleteByUsername(username)
+    }
 }

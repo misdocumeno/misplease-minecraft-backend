@@ -16,6 +16,7 @@ import { AuthController } from './infra/http/AuthController'
 import { LoginUseCase } from './application/LoginUseCase'
 import { RegisterUseCase } from './application/RegisterUseCase'
 import { SetPasswordUseCase } from './application/SetPasswordUseCase'
+import { UnregisterUseCase } from './application/UnregisterUseCase'
 import { GetPlayerUseCase } from './application/GetPlayerUseCase'
 import { ListOnlinePlayersUseCase } from './application/ListOnlinePlayersUseCase'
 import { CaseSensitivityUsernamePolicy } from './domain/policies/CaseSensitivityUsernamePolicy'
@@ -80,11 +81,13 @@ async function main() {
     app.use('/casing', casingRouter)
 
     const setPasswordUseCase = new SetPasswordUseCase(authService, casePolicy)
+    const unregisterUseCase = new UnregisterUseCase(authService, casePolicy)
     const getPlayerUseCase = new GetPlayerUseCase(playerRepository, sessionStore, redis, db)
     const listOnlineUseCase = new ListOnlinePlayersUseCase(redis, sessionStore)
     const adminController = new AdminController(
         registerUseCase,
         setPasswordUseCase,
+        unregisterUseCase,
         getPlayerUseCase,
         listOnlineUseCase,
     )

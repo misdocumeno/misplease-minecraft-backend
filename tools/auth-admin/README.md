@@ -14,8 +14,9 @@ Run it on the prod/preprod VM against the stack checkout:
 
 | Command | Does |
 |---|---|
-| `misplease-auth register <username> <password>` | creates the account (`POST /admin/register`) |
+| `misplease-auth register <username> <password>` | creates the account (`POST /admin/register`); refuses with `UsernameAlreadyTaken` if the name exists, case-insensitive - it never overwrites |
 | `misplease-auth set-password <username> <password>` | changes an existing account's password |
+| `misplease-auth unregister <username>` | deletes only the `auth.players` row (the login entry); nothing else |
 | `misplease-auth get <username>` | looks one account up |
 | `misplease-auth online` | who the auth service has as connected/authenticated |
 
@@ -28,6 +29,23 @@ misplease-auth get MasterAngel
 misplease-auth online
 # {"ok":true,"code":"Success","players":[{"username":"MasterAngel","uuid":"11852b1a-...","server":"tech","authenticated":true}]}
 ```
+
+## Forgot password
+
+`set-password` is the least invasive way to recover: it changes the hash in
+place and leaves the row (and its `created_at`) alone.
+
+`unregister <username>` followed by `register <username> <new password>` is the
+full reset. It only deletes the `auth.players` row:
+
+- The UUID is derived from the username (`OfflinePlayer:<username>`, md5), so
+  registering the **same spelling** gives the same UUID: same LuckPerms groups,
+  same world data, same claims. Registering a different capitalization would
+  mean a different UUID and look like a brand-new player.
+- Nothing references `auth.players` (no foreign keys), so nothing else cascades.
+- An existing auth session in Redis is **not** touched: a player who is already
+  authenticated stays authenticated until they disconnect. If that matters, log
+  them out separately (`/logout` or the clear-all endpoint).
 
 ## How it authenticates
 

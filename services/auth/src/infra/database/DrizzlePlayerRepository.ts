@@ -53,4 +53,17 @@ export class DrizzlePlayerRepository implements PlayerRepository {
             .returning({ uuid: players.uuid })
         return result.length > 0
     }
+
+    /**
+     * Removes only the auth.players row (the login credentials). Nothing else
+     * references this table, and the uuid is derived from the username, so a
+     * later register returns the same player identity.
+     */
+    async deleteByUsername(username: string) {
+        const result = await this.db
+            .delete(players)
+            .where(eq(sql`lower(${players.username})`, username.toLowerCase()))
+            .returning({ uuid: players.uuid })
+        return result.length > 0
+    }
 }

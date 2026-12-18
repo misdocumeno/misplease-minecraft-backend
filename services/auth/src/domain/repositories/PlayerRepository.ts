@@ -14,4 +14,5 @@ export interface PlayerRepository {
     findRecordByUsernameCaseInsensitive(username: string): Promise<PlayerRecord | null>
     save(player: Player): Promise<void>
     updatePasswordHash(username: string, passwordHash: string): Promise<boolean>
+    deleteByUsername(username: string): Promise<boolean>
 }
