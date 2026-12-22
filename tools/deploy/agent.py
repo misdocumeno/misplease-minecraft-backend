@@ -77,7 +77,11 @@ OBS_CONTAINERS = [
     os.environ.get("OBS_METRICS_CONTAINER", "misplease-obs-metrics"),
     os.environ.get("OBS_TRACES_CONTAINER", "misplease-obs-traces"),
     os.environ.get("OBS_LOGS_CONTAINER", "misplease-obs-logs"),
-    os.environ.get("OBS_ALLOY_CONTAINER", "misplease-obs-alloy"),
+    os.environ.get("OBS_FLUENT_BIT_CONTAINER", "misplease-obs-fluent-bit"),
+    os.environ.get("OBS_VMAGENT_CONTAINER", "misplease-obs-vmagent"),
+    os.environ.get("OBS_VTAGENT_CONTAINER", "misplease-obs-vtagent"),
+    os.environ.get("OBS_CADVISOR_CONTAINER", "misplease-obs-cadvisor"),
+    os.environ.get("OBS_NODE_EXPORTER_CONTAINER", "misplease-obs-node-exporter"),
 ]
 # Paths owned by the observability project. A diff limited to these is pinned
 # and applied with its own compose file: no maintenance, no empty gate, no game
@@ -477,26 +481,6 @@ def obs_paths_changed(applied: str | None, wanted: str) -> bool:
     return any(path_matches(_OBS_GLOBS, path) for _, path, _ in changes)
 
 
-def reload_alloy() -> None:
-    """Make alloy re-read its bind-mounted config.
-
-    Alloy's config lives in the checkout, so any pin can change it, even when
-    this diff does not touch the obs paths. The reload endpoint is cheap and
-    idempotent and keeps the log positions in alloy's data volume; SIGHUP would
-    terminate the process instead. The deployer shares `misplease_default` with
-    alloy, so `alloy:12345` reaches it; if alloy is absent the reload is skipped.
-    """
-    try:
-        req = urllib.request.Request("http://alloy:12345/-/reload", method="POST")
-        with urllib.request.urlopen(req, timeout=15) as r:
-            body = r.read().decode("utf-8", "replace").strip()
-            log(f"obs: alloy reload -> {r.status} {body}")
-    except urllib.error.HTTPError as e:
-        alert(f"obs: alloy rejected its config reload ({e}) — it keeps the old one")
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        log(f"obs: alloy reload skipped ({e})")
-
-
 def apply_obs() -> bool:
     """Bring the obs project to the pinned checkout (idempotent).
 
@@ -510,15 +494,21 @@ def apply_obs() -> bool:
         return False
     log(f"obs: applying {OBS_COMPOSE_FILE}")
     try:
-        run(["docker", "compose", "-f", OBS_COMPOSE_FILE, "up", "-d"])
+        # --remove-orphans drops services removed from the compose file (e.g. the
+        # old alloy container when the agents were split).
+        run(["docker", "compose", "-f", OBS_COMPOSE_FILE, "up", "-d", "--remove-orphans"])
     except subprocess.CalledProcessError as e:
         alert(f"obs apply failed ({e}) — game deploy unaffected")
         return False
 
     # `up -d` does not recreate a container whose only change is a bind-mounted
-    # config file, and alloy's config is one. reload_alloy() re-reads it.
-    # (Also called after every git pin: a range of commits can carry an alloy
-    # change even when this particular diff does not touch the obs paths.)
+    # config file (fluent-bit, vmagent, vtagent configs). Restart those so they
+    # re-read it; fluent-bit resumes from its saved offsets in fluent-bit-data.
+    try:
+        run(["docker", "compose", "-f", OBS_COMPOSE_FILE, "restart", "fluent-bit", "vmagent", "vtagent"])
+    except subprocess.CalledProcessError as e:
+        alert(f"obs agent restart failed ({e}) — game deploy unaffected")
+        return False
 
     not_running = []
     for name in OBS_CONTAINERS:
@@ -902,7 +892,6 @@ def apply_config_hot_reload(sha: str, actions: list[dict[str, Any]]) -> bool:
             # Empty diff or agent-only: pin checkout; re-exec so the new code
             # from the /app bind mount replaces this process.
             git_pin(sha)
-            reload_alloy()
             if obs_paths_changed(prev_applied, sha):
                 apply_obs()
             st = load_state()
@@ -926,7 +915,6 @@ def apply_config_hot_reload(sha: str, actions: list[dict[str, Any]]) -> bool:
         )
         # Pin first so the checkout (and the rules file on disk) matches wanted.
         git_pin(sha)
-        reload_alloy()
         if obs_paths_changed(prev_applied, sha):
             apply_obs()
         rules_by_id = {
@@ -1217,7 +1205,6 @@ def apply_compose(sha: str) -> bool:
 
         unpause_all()
         git_pin(sha)
-        reload_alloy()
         if obs_paths_changed(prev_applied, sha):
             apply_obs()
         used_tag = compose_pull_up(sha)

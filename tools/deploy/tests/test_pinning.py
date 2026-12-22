@@ -126,7 +126,7 @@ class ImageFallbackTest(unittest.TestCase):
             [
                 ".github/workflows/images.yml",
                 "tools/hibernate/agent.py",
-                "tools/obs/alloy/config.alloy",
+                "tools/obs/fluent-bit/fluent-bit.conf",
                 "*.md",
             ]
         ):

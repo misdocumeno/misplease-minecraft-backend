@@ -5,17 +5,22 @@
 # treat anything else in that project as an orphan. Nothing here is ever touched
 # by CD, and nothing here restarts the game.
 #
-#   core  (always on, ~150 MB): metrics + traces + alloy + victoria-logs
+#   core  (always on, ~125 MB): stores (~100) + small agents (~27)
 #   ui    (on demand, +~180 MB): grafana, http://<vm>:3001
 #
-# VictoriaLogs is core, not optional: alloy ships container logs into it live, so
-# stopping it is losing logs, which is the exact thing this stack exists to avoid.
+# Agents are split per signal instead of one 150 MB Alloy: Fluent Bit (logs,
+# ~4 MB), vmagent (~5 MB) + cAdvisor (~12 MB) + node-exporter (~2 MB) for
+# metrics, vtagent (~3 MB) for OTLP/gRPC traces.
+#
+# VictoriaLogs is core, not optional: fluent-bit ships container logs into it
+# live, so stopping it is losing logs, which is the exact thing this stack exists
+# to avoid.
 #
 # Usage, from the stack root:
 #   docker compose -f docker-compose.obs.yml up -d                        # core
 #   docker compose -f docker-compose.obs.yml --profile ui up -d           # + Grafana
 #   docker compose -f docker-compose.obs.yml stop grafana                 # UI off
-#   docker compose -f docker-compose.obs.yml logs -f alloy
+#   docker compose -f docker-compose.obs.yml logs -f fluent-bit
 #
 # Docs: tools/obs/README.md. Reasoning and RAM budget: .local/notes/observability.md
 
@@ -68,42 +73,97 @@ services:
     cpus: 0.5
     logging: *logging
 
-  # One agent: host metrics, per-container metrics, container logs, and the OTLP
-  # receiver the JVMs will send login spans to. cAdvisor runs in-process (no
-  # extra container).
-  alloy:
-    image: grafana/alloy:v1.22.0
-    container_name: misplease-obs-alloy
+  # Container logs -> VictoriaLogs. Tails Docker's json-file buffer directly and
+  # pushes over the JSON ingestion path (which honours _msg_field). Read offsets
+  # persist in the fluent-bit-data volume.
+  fluent-bit:
+    image: fluent/fluent-bit:4.2.2
+    container_name: misplease-obs-fluent-bit
+    restart: unless-stopped
+    volumes:
+      - ./tools/obs/fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./tools/obs/fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - ./tools/obs/fluent-bit/container_name.lua:/fluent-bit/etc/container_name.lua:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - fluent-bit-data:/fluent-bit/db
+    mem_limit: 64m
+    cpus: 0.5
+    logging: *logging
+
+  # Metrics scraper: node_exporter + cAdvisor -> VictoriaMetrics.
+  vmagent:
+    image: victoriametrics/vmagent:v1.156.0
+    container_name: misplease-obs-vmagent
     restart: unless-stopped
     command:
-      - run
-      - /etc/alloy/config.alloy
-      - --server.http.listen-addr=0.0.0.0:12345
-      - --storage.path=/var/lib/alloy/data
-    environment:
-      HOSTNAME: misplease-prod-vm
-    # cAdvisor needs the docker socket, host cgroups and host disks.
-    privileged: true
+      - -promscrape.config=/etc/vmagent.yml
+      - -remoteWrite.url=http://victoriametrics:8428/api/v1/write
+      - -httpListenAddr=:8429
     volumes:
-      - ./tools/obs/alloy/config.alloy:/etc/alloy/config.alloy:ro
-      - alloy-data:/var/lib/alloy/data
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./tools/obs/vmagent/vmagent.yml:/etc/vmagent.yml:ro
+    ports:
+      - 127.0.0.1:8429:8429
+    mem_limit: 64m
+    cpus: 0.5
+    logging: *logging
+
+  # Host metrics (CPU, RAM, load, filesystems).
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: misplease-obs-node-exporter
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host/root
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+    pid: host
+    volumes:
       - /:/host/root:ro,rslave
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      # cAdvisor reads the host cgroup tree and docker state, not the container's.
-      - /sys:/sys:ro
+    mem_limit: 32m
+    cpus: 0.25
+    logging: *logging
+
+  # Per-container metrics. Needs the host cgroup tree and docker state.
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.51.0
+    container_name: misplease-obs-cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - -docker_only=true
+      - -disable_root_cgroup_stats=true
+      - -disable_metrics=advtcp,app,cpu_topology,cpuset,disk,diskIO,hugetlb,memory_numa,network,perf_event,process,referenced_memory,resctrl,sched,tcp,udp
+      - -store_container_labels=false
+      - -whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project
+      - -housekeeping_interval=30s
+      - -max_housekeeping_interval=60s
+      - -storage_duration=30s
+    volumes:
+      - /:/rootfs:ro
       - /var/run:/var/run:rw
+      - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
-      - /run/udev:/run/udev:ro
-    mem_limit: 320m
-    cpus: 1.0
+    mem_limit: 64m
+    cpus: 0.5
+    logging: *logging
+
+  # OTLP/gRPC traces (vtagent has no OTLP/HTTP listener) -> VictoriaTraces.
+  # Senders on the misplease network use vtagent:4317.
+  vtagent:
+    image: victoriametrics/vtagent:v0.13.0
+    container_name: misplease-obs-vtagent
+    restart: unless-stopped
+    command:
+      - -otlpGRPCListenAddr=:4317
+      - -httpListenAddr=:8429
+      - -remoteWrite.url=http://victoria-traces:10428/insert/opentelemetry/v1/traces
     ports:
-      # OTLP + Alloy API on loopback only, for local debugging and test spans.
       - 127.0.0.1:4317:4317
-      - 127.0.0.1:4318:4318
-      - 127.0.0.1:12345:12345
+    mem_limit: 32m
+    cpus: 0.25
     networks:
       - default
       - misplease
@@ -138,8 +198,8 @@ services:
     cpus: 1.0
     logging: *logging
 
-  # Log store, always on. alloy pushes container stdout/stderr here (Loki push
-  # protocol) as it is written, so history survives container recreation and
+  # Log store, always on. fluent-bit pushes container stdout/stderr here (JSON
+  # lines endpoint) as it is written, so history survives container recreation and
   # deploys. Retention 7d on disk; nothing else in the stack depends on it, so it
   # can be stopped for maintenance - you just lose the gap.
   victoria-logs:
@@ -159,7 +219,7 @@ services:
     logging: *logging
 
 networks:
-  # Shared with the game stack so future OTLP senders reach `alloy:4317/4318`.
+  # Shared with the game stack so future OTLP senders reach `vtagent:4317`.
   misplease:
     external: true
     name: misplease_default
@@ -169,4 +229,4 @@ volumes:
   traces-data:
   logs-data:
   grafana-data:
-  alloy-data:
+  fluent-bit-data:

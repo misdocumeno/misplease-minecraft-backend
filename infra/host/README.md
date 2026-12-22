@@ -31,8 +31,8 @@ Instead:
 
 - `docker-compose.prod.yml` keeps `json-file` with `max-size: 25m, max-file: 2`,
   so Docker's copy is a small, bounded transport buffer.
-- `alloy` tails every container through the docker API and pushes to
-  VictoriaLogs live (`tools/obs/alloy/config.alloy`), which keeps 7 days on disk.
+- `fluent-bit` tails every container's json log file and pushes to VictoriaLogs
+  live (`tools/obs/fluent-bit/fluent-bit.conf`), which keeps 7 days on disk.
 
 So the durable copy never depends on a container still existing, and no
 host-level logging configuration is involved. Verify with:
@@ -40,5 +40,5 @@ host-level logging configuration is involved. Verify with:
 ```bash
 docker info --format '{{.LoggingDriver}}'            # json-file
 docker inspect -f '{{json .HostConfig.LogConfig}}' misplease-proxy
-docker compose -f docker-compose.obs.yml logs --tail 20 alloy
+docker compose -f docker-compose.obs.yml logs --tail 20 fluent-bit
 ```
