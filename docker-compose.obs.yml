@@ -160,8 +160,6 @@ services:
       - -otlpGRPCListenAddr=:4317
       - -httpListenAddr=:8429
       - -remoteWrite.url=http://victoria-traces:10428/insert/opentelemetry/v1/traces
-    ports:
-      - 127.0.0.1:4317:4317
     mem_limit: 32m
     cpus: 0.25
     networks:
