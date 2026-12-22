@@ -7,8 +7,8 @@
 #
 # IMAGE_TAG must be a full commit sha (set in .env; deployer pins after healthy apply).
 
-# Docker's json-file is only the transport buffer: alloy tails every container
-# through the docker API and ships it to VictoriaLogs (docker-compose.obs.yml).
+# Docker's json-file is only the transport buffer: fluent-bit tails every
+# container's log file and ships it to VictoriaLogs (docker-compose.obs.yml).
 # Keep this small and rotated so a chatty or stuck container cannot fill the disk;
 # the durable copy is already in VictoriaLogs by the time a file rotates.
 x-logging: &logging
@@ -190,6 +190,16 @@ services:
     container_name: misplease-db
     logging: *logging
     restart: unless-stopped
+    # Database is single-digit MB; default shared_buffers=128MB was mostly unused.
+    # max_connections stays at the default (100): idle plugin pools use ~46.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_wal_size=512MB
     environment:
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_USER=misplease
