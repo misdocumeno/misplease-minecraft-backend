@@ -173,6 +173,16 @@ fi
 if grep -q '\[SmokeCheck\] FAIL' "$LOG"; then
     echo "smoke failed: SmokeCheck reported plugin load failures" >&2
     grep '\[SmokeCheck\]' "$LOG" >&2 || true
+    fail_line="$(grep -m1 '\[SmokeCheck\] FAIL' "$LOG" || true)"
+    names_re="$(printf '%s\n' "$fail_line" | sed -E 's/.*FAIL: //; s/ \([^)]*\)//g; s/; /|/g')"
+    if [ -n "$names_re" ]; then
+      echo "---- log lines mentioning failed plugins ----" >&2
+      grep -n -E -C 5 "$names_re" "$LOG" >&2 || true
+    fi
+    echo "---- ERROR/SEVERE lines ----" >&2
+    grep -E '(\[|[[:space:]/])(ERROR|SEVERE)\]' "$LOG" >&2 || true
+    echo "---- last 100 log lines ----" >&2
+    tail -n 100 "$LOG" >&2
     exit 1
 fi
 if ! grep -q '\[SmokeCheck\] OK' "$LOG"; then
