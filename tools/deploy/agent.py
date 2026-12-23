@@ -1220,14 +1220,17 @@ def apply_compose(sha: str) -> bool:
             save_state(st)
             maintenance_clear()
             reload_hibernate()
-            log(f"compose apply OK {sha}")
+            log(f"compose apply OK {sha} - re-exec agent")
+            reload_agent_process()
             return True
 
         log(f"compose apply FAILED health for {sha}")
         st["applied"] = sha
         if st.get("wanted") == sha:
             lg = last_good_sha(st)
-            if lg and lg != sha:
+            # A new compose service (e.g. gate) has no image tag for an older
+            # lastGood SHA; rewinding to it would deadlock on missing tags.
+            if lg and lg != sha and not missing_image_tags(lg):
                 log(f"wanted ← lastGood {lg}")
                 st["wanted"] = lg
                 st["applying"] = False
