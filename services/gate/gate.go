@@ -95,6 +95,65 @@ func (g *Gate) ServeTCP(ctx context.Context, ln net.Listener) {
 	}
 }
 
+// ServeRawTCP fronts a non-Java TCP port (Geyser/NetherNet signaling on 19132).
+// It waits for the first bytes so an idle port scan does not wake the proxy,
+// then wakes if needed and splices transparently.
+func (g *Gate) ServeRawTCP(ctx context.Context, ln net.Listener, reason string) {
+	go func() {
+		<-ctx.Done()
+		_ = ln.Close()
+	}()
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			select {
+			case <-ctx.Done():
+				return
+			default:
+			}
+			g.logger.Printf("raw tcp accept: %v", err)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		go g.handleRawTCP(conn, reason)
+	}
+}
+
+func (g *Gate) handleRawTCP(conn net.Conn, reason string) {
+	defer conn.Close()
+	_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	initial := make([]byte, 4096)
+	n, _ := conn.Read(initial)
+	if n == 0 {
+		return
+	}
+	initial = initial[:n]
+	refreshCtx, cancel := context.WithTimeout(context.Background(), time.Second)
+	asleep := g.tracker.Refresh(refreshCtx)
+	cancel()
+	if asleep {
+		waitCtx, waitCancel := context.WithTimeout(context.Background(), g.cfg.WakeTimeout+time.Second)
+		ok := g.waker.EnsureAwake(waitCtx, reason)
+		waitCancel()
+		if !ok {
+			g.logger.Printf("%s wake failed", reason)
+			return
+		}
+	}
+	d := net.Dialer{Timeout: g.cfg.DialTimeout}
+	upstream, err := d.Dial("tcp", g.cfg.UpstreamBedrockTCP)
+	if err != nil {
+		g.logger.Printf("%s upstream dial failed: %v", reason, err)
+		return
+	}
+	defer upstream.Close()
+	if _, err := upstream.Write(initial); err != nil {
+		return
+	}
+	_ = conn.SetDeadline(time.Time{})
+	g.splice(conn, upstream)
+}
+
 func (g *Gate) handleTCP(conn net.Conn) {
 	defer conn.Close()
 	_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
@@ -359,7 +418,7 @@ func (u *udpServer) Serve(ctx context.Context) {
 		pkt := append([]byte(nil), buf[:n]...)
 		u.gate.metrics.udpPackets.Add(1)
 		if u.gate.tracker.Asleep() {
-			if pkt[0] == 0x01 {
+			if isRakNetPing(pkt) {
 				if pong := u.pong.Pong(pkt, true); pong != nil {
 					_, _ = u.conn.WriteToUDP(pong, client)
 					u.gate.metrics.udpPings.Add(1)

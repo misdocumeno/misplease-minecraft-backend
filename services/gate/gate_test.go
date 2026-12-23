@@ -69,8 +69,8 @@ func TestRakNetPong(t *testing.T) {
 	ping := make([]byte, 33)
 	ping[0] = 0x01
 	copy(ping[1:9], []byte{0, 0, 0, 0, 0, 0, 0, 42})
-	copy(ping[9:17], []byte{9, 8, 7, 6, 5, 4, 3, 2})
-	copy(ping[17:33], raknetMagic)
+	copy(ping[9:25], raknetMagic)
+	copy(ping[25:33], []byte{9, 8, 7, 6, 5, 4, 3, 2})
 
 	pong := cache.Pong(ping, true)
 	if pong == nil {
@@ -568,6 +568,110 @@ func TestUDPConnectWakesHoldsAndForwards(t *testing.T) {
 	}
 }
 
+func TestRawTCPWakesAndForwards(t *testing.T) {
+	var awake atomic.Bool
+	statusLn, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer statusLn.Close()
+	go func() {
+		for {
+			conn, err := statusLn.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				_, p, err := readPacketRaw(c, maxPacketSize)
+				if err != nil {
+					return
+				}
+				if hs, err := parseHandshake(p); err != nil || hs.NextState != 1 || !awake.Load() {
+					return
+				}
+				status := []byte(`{"version":{"name":"1.21+"},"players":{"max":20,"online":0},"description":{"text":"Live"}}`)
+				_, _ = c.Write(statusResponsePacket(status))
+			}(conn)
+		}
+	}()
+
+	echo, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer echo.Close()
+	go func() {
+		for {
+			conn, err := echo.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				_, _ = io.Copy(c, c)
+			}(conn)
+		}
+	}()
+
+	hib := &fakeHibernate{asleep: true}
+	cfg := testConfig(statusLn.Addr().String())
+	cfg.WakeTimeout = time.Second
+	cfg.UpstreamBedrockTCP = echo.Addr().String()
+	cache := NewStatusCache(nil, "", time.Hour, fallbackStatus("MisPlease", "1.21+", 20))
+	gate, tracker := newTestGate(t, cfg, hib, cache)
+	hib.wakeFunc = func() {
+		time.Sleep(60 * time.Millisecond)
+		awake.Store(true)
+		hib.setAsleep(false)
+		tracker.Refresh(context.Background())
+	}
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go gate.ServeRawTCP(ctx, ln, "bedrock-signaling")
+
+	conn, err := net.Dial("tcp", ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
+	if _, err := conn.Write([]byte("GET /signal HTTP/1.1\r\n\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 24)
+	if _, err := ioReadFull(conn, buf); err != nil {
+		t.Fatal(err)
+	}
+	if string(buf) != "GET /signal HTTP/1.1\r\n\r\n" {
+		t.Fatalf("got %q", buf)
+	}
+	if got := hib.wakeCount(); got != 1 {
+		t.Fatalf("wake count %d, want 1", got)
+	}
+}
+
+func TestRakNetPingValidation(t *testing.T) {
+	p := make([]byte, 33)
+	p[0] = 0x01
+	copy(p[9:25], raknetMagic)
+	if !isRakNetPing(p) {
+		t.Fatal("valid ping rejected")
+	}
+	p[20] ^= 0xff
+	if isRakNetPing(p) {
+		t.Fatal("corrupt magic accepted")
+	}
+	if isRakNetPing([]byte{0x01, 0x00, 0x00}) {
+		t.Fatal("short packet accepted")
+	}
+}
+
 func TestUDPServerStartsWithoutUpstreamDNS(t *testing.T) {
 	hib := &fakeHibernate{asleep: true}
 	cfg := testConfig("127.0.0.1:1")
@@ -605,7 +709,7 @@ func TestUDPPingWhileAsleepDoesNotWake(t *testing.T) {
 	defer client.Close()
 	ping := make([]byte, 33)
 	ping[0] = 0x01
-	copy(ping[17:33], raknetMagic)
+	copy(ping[9:25], raknetMagic)
 	if _, err := client.Write(ping); err != nil {
 		t.Fatal(err)
 	}

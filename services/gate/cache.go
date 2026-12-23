@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -205,8 +206,14 @@ func (c *PongCache) Update(guid, server []byte) {
 
 // Pong builds an unconnected pong for a client ping, patching online players
 // to zero when the proxy is asleep.
+func isRakNetPing(p []byte) bool {
+	// Unconnected Ping: 0x01 | time (8) | magic (16) | client GUID (8).
+	// Older clients omitted the GUID, so accept 25 bytes too.
+	return len(p) >= 25 && p[0] == 0x01 && bytes.Equal(p[9:25], raknetMagic)
+}
+
 func (c *PongCache) Pong(ping []byte, asleep bool) []byte {
-	if len(ping) < 1+8+8+16 || ping[0] != 0x01 {
+	if !isRakNetPing(ping) {
 		return nil
 	}
 	c.mu.Lock()

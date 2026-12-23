@@ -117,6 +117,14 @@ func main() {
 		cfg.ListenTCP, cfg.ListenUDP, cfg.UpstreamTCP, cfg.UpstreamUDP, cfg.WakeTimeout)
 	go gate.ServeTCP(ctx, tcpLn)
 
+	if cfg.ListenBedrockTCP != "" {
+		bedrockLn, err := net.Listen("tcp", cfg.ListenBedrockTCP)
+		if err != nil {
+			logger.Fatalf("bedrock tcp listen %s: %v", cfg.ListenBedrockTCP, err)
+		}
+		go gate.ServeRawTCP(ctx, bedrockLn, "bedrock-signaling")
+	}
+
 	if cfg.ListenUDP != "" {
 		udp, err := newUDPServer(gate, pong)
 		if err != nil {
