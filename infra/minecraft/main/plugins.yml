@@ -9,7 +9,7 @@
 server:
   source: purpur
   id: purpur
-  version: "26.4.1"
+  version: "26.4"
 
 plugins:
   - name: ActionHealth

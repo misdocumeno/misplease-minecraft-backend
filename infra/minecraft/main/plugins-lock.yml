@@ -1,12 +1,12 @@
 server:
   name: purpur
   source: purpur
-  version: 26.4.1+2668
-  filename: purpur-26.4.1-2668.jar
-  url: https://api.purpurmc.org/v2/purpur/26.4.1/2668/download
-  sha256: 2c5b990c0524a3d28fc93987fc6880c65f06d44568416aeb71a317497fd3e886
+  version: 26.4+2667
+  filename: purpur-26.4-2667.jar
+  url: https://api.purpurmc.org/v2/purpur/26.4/2667/download
+  sha256: 0a0720b1cb2f372c6f4c9019b390e5eb38fbfa30a222c6e79798ccd571733b03
   minecraft:
-    - 26.4.1
+    - "26.4"
 plugins:
   - name: ActionHealth
     source: github
