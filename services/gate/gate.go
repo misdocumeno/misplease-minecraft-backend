@@ -302,14 +302,14 @@ func patchBedrockOnline(server []byte, online int) []byte {
 }
 
 type udpSession struct {
-	conn     *net.UDPConn
+	conn     net.Conn
 	lastSeen time.Time
 }
 
 type udpServer struct {
 	gate     *Gate
 	conn     *net.UDPConn
-	upstream *net.UDPAddr
+	upstream string
 	pong     *PongCache
 
 	mu           sync.Mutex
@@ -327,13 +327,11 @@ func newUDPServer(g *Gate, pong *PongCache) (*udpServer, error) {
 	if err != nil {
 		return nil, err
 	}
-	upstream, err := net.ResolveUDPAddr("udp", g.cfg.UpstreamUDP)
-	if err != nil {
-		_ = conn.Close()
-		return nil, err
-	}
+	// Do not resolve the upstream here: on a compose recreate gate can start
+	// before Velocity's DNS entry exists, and a fatal startup would crash-loop.
+	// Per-session Dial resolves lazily and also follows a recreated proxy IP.
 	return &udpServer{
-		gate: g, conn: conn, upstream: upstream, pong: pong,
+		gate: g, conn: conn, upstream: g.cfg.UpstreamUDP, pong: pong,
 		sessions: map[string]*udpSession{}, pending: map[string][][]byte{},
 	}, nil
 }
@@ -432,7 +430,7 @@ func (u *udpServer) forward(pkt []byte, client *net.UDPAddr) {
 	u.mu.Lock()
 	sess := u.sessions[key]
 	if sess == nil {
-		conn, err := net.DialUDP("udp", nil, u.upstream)
+		conn, err := net.Dial("udp", u.upstream)
 		if err != nil {
 			u.mu.Unlock()
 			return

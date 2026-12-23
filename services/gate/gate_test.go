@@ -568,6 +568,20 @@ func TestUDPConnectWakesHoldsAndForwards(t *testing.T) {
 	}
 }
 
+func TestUDPServerStartsWithoutUpstreamDNS(t *testing.T) {
+	hib := &fakeHibernate{asleep: true}
+	cfg := testConfig("127.0.0.1:1")
+	cfg.ListenUDP = "127.0.0.1:0"
+	cfg.UpstreamUDP = "velocity.invalid:19132"
+	cache := NewStatusCache(nil, "", time.Hour, fallbackStatus("MisPlease", "1.21+", 20))
+	gate, _ := newTestGate(t, cfg, hib, cache)
+	udp, err := newUDPServer(gate, NewPongCache(nil, ""))
+	if err != nil {
+		t.Fatalf("newUDPServer should not resolve upstream at start: %v", err)
+	}
+	defer udp.conn.Close()
+}
+
 func TestUDPPingWhileAsleepDoesNotWake(t *testing.T) {
 	hib := &fakeHibernate{asleep: true}
 	cfg := testConfig("127.0.0.1:1")
