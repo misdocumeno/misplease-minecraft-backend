@@ -21,47 +21,11 @@ plugins:
     url: https://api.github.com/repos/alex9849/advanced-region-market/releases/tags/3.5.5
     sha256: a6a43ab319c62e360d5b8d720756111398a34aefc5277d973f369253944e484a
   - name: AutoSellChests
-    source: hangar
-    version: 3.1.1
-    filename: AutoSellChests-3.1.1.jar
-    url: https://hangarcdn.papermc.io/plugins/GPPlugins/AutoSellChests/versions/3.1.1/PAPER/AutoSellChests-3.1.1.jar
-    sha256: 4d30f51204ac222a2c1c531c09c1bc17e85f062b46093b473bfc52994c65eb34
-    minecraft:
-      - 1.16.5
-      - "1.17"
-      - 1.17.1
-      - "1.18"
-      - 1.18.1
-      - 1.18.2
-      - "1.19"
-      - 1.19.1
-      - 1.19.2
-      - 1.19.3
-      - 1.19.4
-      - "1.20"
-      - 1.20.1
-      - 1.20.2
-      - 1.20.3
-      - 1.20.4
-      - 1.20.5
-      - 1.20.6
-      - "1.21"
-      - 1.21.1
-      - 1.21.10
-      - 1.21.11
-      - 1.21.2
-      - 1.21.3
-      - 1.21.4
-      - 1.21.5
-      - 1.21.6
-      - 1.21.7
-      - 1.21.8
-      - 1.21.9
-      - "26.1"
-      - 26.1.1
-      - 26.1.2
-      - "26.2"
-      - "26.3"
+    source: github
+    version: v3.1.1-misplease.1
+    filename: AutoSellChests.jar
+    url: https://api.github.com/repos/misdocumeno/AutoSellChests/releases/tags/v3.1.1-misplease.1
+    sha256: 0a9fd1fddf4b06f9dd70302e7ea83c21afca0d8cafe4f5e667f5ac72c3ed9da9
   - name: Chunky
     source: modrinth
     version: 1.5.66

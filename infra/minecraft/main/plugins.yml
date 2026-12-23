@@ -18,9 +18,12 @@ plugins:
   - name: AdvancedRegionMarket
     source: github
     repo: alex9849/advanced-region-market
+  # Fork of Gypopo/AutoSellChests: accept Paper/Purpur 26.4 markers as Spigot-compatible.
   - name: AutoSellChests
-    source: hangar
-    project: GPPlugins/AutoSellChests
+    source: github
+    repo: misdocumeno/AutoSellChests
+    version: v3.1.1-misplease.1
+    jar: /^AutoSellChests/
   - name: Chunky
     source: modrinth
     slug: chunky
