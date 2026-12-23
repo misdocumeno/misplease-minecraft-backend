@@ -68,19 +68,24 @@ plugins:
     repo: misdocumeno/FastAsyncWorldEdit
     version: 2.16.4-26.4-pr3761.1
     jar: FastAsyncWorldEdit-Paper-2.16.4-SNAPSHOT.jar
+  # Stable builds stop at 26.3; pin the 26.4 dev build until a stable 26.4 release exists.
   - name: SuperiorSkyblock2
     source: jenkins
     server: https://hub.bg-software.com
-    job: SuperiorSkyblock2 - Stable Builds
+    job: SuperiorSkyblock2 - Dev Builds
+    build: "1000"
     jar: /^SuperiorSkyblock2-[0-9]/
   - name: PlotSquared
     source: git
     repo: https://github.com/IntellectualSites/PlotSquared.git
     jar: /^plotsquared-bukkit-/
     java: "25"
+  # Upstream 26.4 fix is on main but not released yet; rebuild from upstream CI until Modrinth ships 2.10.3+.
   - name: DecentHolograms
-    source: modrinth
-    slug: decentholograms
+    source: github
+    repo: misdocumeno/DecentHolograms
+    version: v2.10.3-26.4-f7823d6.1
+    jar: /^DecentHolograms/
   # Temporary until Modrinth paper/spigot ships past 3.7-beta-8 (and/or with 26.x).
   # - name: Dynmap
   #   source: modrinth
@@ -184,9 +189,13 @@ plugins:
     source: spiget
     id: "64624"
   # LightCleaner hard-requires BKCommonLib at enable time.
+  # Modrinth builds lag behind 26.4; pin the CI snapshot (build number = immutable artifact).
   - name: BKCommonLib
-    source: modrinth
-    slug: bkcommonlib
+    source: jenkins
+    server: https://ci.mg-dev.eu
+    job: BKCommonLib
+    build: "2116"
+    jar: /^BKCommonLib/
   - name: LightCleaner
     source: spiget
     id: "42469"
