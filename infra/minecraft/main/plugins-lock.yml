@@ -1,12 +1,12 @@
 server:
   name: purpur
   source: purpur
-  version: 26.4+2667
-  filename: purpur-26.4-2667.jar
-  url: https://api.purpurmc.org/v2/purpur/26.4/2667/download
-  sha256: 0a0720b1cb2f372c6f4c9019b390e5eb38fbfa30a222c6e79798ccd571733b03
+  version: 26.3+2658
+  filename: purpur-26.3-2658.jar
+  url: https://api.purpurmc.org/v2/purpur/26.3/2658/download
+  sha256: ef2f19ec2ff15273b020e08cd46bf95a36296243864337b068e25f5b75c02e3f
   minecraft:
-    - "26.4"
+    - "26.3"
 plugins:
   - name: ActionHealth
     source: github
@@ -22,11 +22,16 @@ plugins:
     sha256: a6a43ab319c62e360d5b8d720756111398a34aefc5277d973f369253944e484a
   - name: AutoSellChests
     source: hangar
-    version: 3.1.1
-    filename: AutoSellChests-3.1.1.jar
-    url: https://hangarcdn.papermc.io/plugins/GPPlugins/AutoSellChests/versions/3.1.1/PAPER/AutoSellChests-3.1.1.jar
-    sha256: 4d30f51204ac222a2c1c531c09c1bc17e85f062b46093b473bfc52994c65eb34
+    version: 3.0.0
+    filename: AutoSellChests-3.0.0.jar
+    url: https://hangarcdn.papermc.io/plugins/GPPlugins/AutoSellChests/versions/3.0.0/PAPER/AutoSellChests-3.0.0.jar
+    sha256: b20f3602c96e6e91f5367640db812fc95cfc19409cbe93937227a0c1f47dcb50
     minecraft:
+      - "1.16"
+      - 1.16.1
+      - 1.16.2
+      - 1.16.3
+      - 1.16.4
       - 1.16.5
       - "1.17"
       - 1.17.1
@@ -61,7 +66,6 @@ plugins:
       - 26.1.1
       - 26.1.2
       - "26.2"
-      - "26.3"
   - name: Chunky
     source: modrinth
     version: 1.5.66
@@ -270,20 +274,20 @@ plugins:
       - "26.3"
   - name: FastAsyncWorldEdit
     source: modrinth
-    version: 2.16.3
-    filename: FastAsyncWorldEdit-Paper-2.16.3.jar
-    url: https://cdn.modrinth.com/data/z4HZZnLr/versions/lmHhJ4ZF/FastAsyncWorldEdit-Paper-2.16.3.jar
-    sha512: bb133e5cf1ecac8c6044d35e349e8d6536179b2f53c6bc4193df5643f1a1bcfc98e35226f5c718a753b89ad01f9bed1e3e2a3f903ed4fb34c39f9b1232f3bdde
+    version: 2.16.2
+    filename: FastAsyncWorldEdit-Paper-2.16.2.jar
+    url: https://cdn.modrinth.com/data/z4HZZnLr/versions/JOyEqKdC/FastAsyncWorldEdit-Paper-2.16.2.jar
+    sha512: 319f6c961b01206dc7d9cf03e8105d87d4bb7698fe82c4405afd346689b948541c05355dca62bbd9cc45ff3de6ae9b481082c9fc5f4e02e2b1fbc33a9e56e404
     minecraft:
       - 1.21.1
+      - 1.21.10
+      - 1.21.11
       - 1.21.4
       - 1.21.5
       - 1.21.6
       - 1.21.7
       - 1.21.8
       - 1.21.9
-      - 1.21.10
-      - 1.21.11
       - "26.1"
       - 26.1.1
       - 26.1.2
@@ -729,14 +733,16 @@ plugins:
       - "26.3"
   - name: WorldGuard
     source: modrinth
-    version: 7.0.22
-    filename: worldguard-bukkit-7.0.22.jar
-    url: https://cdn.modrinth.com/data/DKY9btbd/versions/dsmlZDF4/worldguard-bukkit-7.0.22.jar
-    sha512: 958173e572baccbad007232b9894ef91a2e18c4c3a7703ec690e1d8e7be973c76be5c4f9022455536cc3e7fff92e4a70b9cbcaefb00eebe46b4559e989d429ca
+    version: 7.0.18
+    filename: worldguard-bukkit-7.0.18.jar
+    url: https://cdn.modrinth.com/data/DKY9btbd/versions/btHBavWa/worldguard-bukkit-7.0.18.jar
+    sha512: 9404a0eacebc5c85bdcf4a7d343330b4894dcd87246548adca75c43dbf2a3c0539f75bb15665cdd04d7f980e8d0d2a95d79e96861ba74fcd5636d685496f47f2
     minecraft:
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
       - "26.3"
-      - "26.4"
-      - 26.4.1
   - name: Vault
     source: github
     version: 1.7.3
@@ -971,86 +977,86 @@ plugins:
     sha256: 5364902bba8167f8e3fb4a2cec4061271fc2d5e12052efb8849c77cad3d63e27
   - name: BKCommonLib
     source: modrinth
-    version: 2.0.6
-    filename: BKCommonLib-2.0.6-2110.jar
-    url: https://cdn.modrinth.com/data/rTg6ckWb/versions/lpunhIFN/BKCommonLib-2.0.6-2110.jar
-    sha512: 873ae3f31e2944667b11639663235d2ae921c16f1a03096aa7402345a0a10b6615cc7d6490527961c423dee9224d0206cd3c3231e291aa33d6df190204165748
+    version: 2.0.5
+    filename: BKCommonLib-2.0.5-2090.jar
+    url: https://cdn.modrinth.com/data/rTg6ckWb/versions/bV0IsMUE/BKCommonLib-2.0.5-2090.jar
+    sha512: f9c8ddb60c11a14dbbc989a170fedd484ad3bef1b96e9071102e98db3834cbbacf3736ce92972543961fc2c7f683599e3423e299615a3a54e786d8ab6d958502
     minecraft:
-      - 1.13.2
-      - 1.13.1
-      - "1.13"
-      - 1.12.2
-      - 1.12.1
-      - "1.12"
-      - 1.11.2
-      - 1.11.1
-      - "1.11"
-      - 1.10.2
-      - 1.10.1
       - "1.10"
-      - 1.9.4
-      - 1.9.3
-      - 1.9.2
-      - 1.9.1
-      - "1.9"
-      - 1.8.9
-      - 1.8.8
-      - 1.8.7
-      - 1.8.6
-      - 1.8.5
-      - 1.8.4
-      - 1.8.3
-      - 1.8.2
-      - 1.8.1
-      - "1.8"
+      - 1.10.1
+      - 1.10.2
+      - "1.11"
+      - 1.11.1
+      - 1.11.2
+      - "1.12"
+      - 1.12.1
+      - 1.12.2
+      - "1.13"
+      - 1.13.1
+      - 1.13.2
       - "1.14"
-      - "26.3"
-      - "26.2"
-      - 26.1.2
-      - 26.1.1
-      - "26.1"
-      - 1.21.11
-      - 1.21.10
-      - 1.21.9
-      - 1.21.8
-      - 1.21.7
-      - 1.21.6
-      - 1.21.5
-      - 1.21.4
-      - 1.21.3
-      - 1.21.2
-      - 1.21.1
-      - "1.21"
-      - 1.20.6
-      - 1.20.5
-      - 1.20.4
-      - 1.20.3
-      - 1.20.2
-      - 1.20.1
-      - "1.20"
-      - 1.19.4
-      - 1.19.3
-      - 1.19.2
-      - 1.19.1
-      - "1.19"
-      - 1.18.2
-      - 1.18.1
-      - "1.18"
-      - 1.17.1
-      - "1.17"
-      - 1.16.5
-      - 1.16.4
-      - 1.16.3
-      - 1.16.2
-      - 1.16.1
-      - "1.16"
-      - 1.15.2
-      - 1.15.1
-      - "1.15"
-      - 1.14.4
-      - 1.14.3
-      - 1.14.2
       - 1.14.1
+      - 1.14.2
+      - 1.14.3
+      - 1.14.4
+      - "1.15"
+      - 1.15.1
+      - 1.15.2
+      - "1.16"
+      - 1.16.1
+      - 1.16.2
+      - 1.16.3
+      - 1.16.4
+      - 1.16.5
+      - "1.17"
+      - 1.17.1
+      - "1.18"
+      - 1.18.1
+      - 1.18.2
+      - "1.19"
+      - 1.19.1
+      - 1.19.2
+      - 1.19.3
+      - 1.19.4
+      - "1.20"
+      - 1.20.1
+      - 1.20.2
+      - 1.20.3
+      - 1.20.4
+      - 1.20.5
+      - 1.20.6
+      - "1.21"
+      - 1.21.1
+      - 1.21.10
+      - 1.21.11
+      - 1.21.2
+      - 1.21.3
+      - 1.21.4
+      - 1.21.5
+      - 1.21.6
+      - 1.21.7
+      - 1.21.8
+      - 1.21.9
+      - "1.8"
+      - 1.8.1
+      - 1.8.2
+      - 1.8.3
+      - 1.8.4
+      - 1.8.5
+      - 1.8.6
+      - 1.8.7
+      - 1.8.8
+      - 1.8.9
+      - "1.9"
+      - 1.9.1
+      - 1.9.2
+      - 1.9.3
+      - 1.9.4
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
+      - "26.3"
   - name: LightCleaner
     source: spiget
     version: "643429"
@@ -1059,13 +1065,12 @@ plugins:
     sha256: 6a91ec9b0d71e6d86b7d4739975e8ffffe78bcba1a038359ae2f406d73e43087
   - name: EconomyShopGUI
     source: modrinth
-    version: 7.4.0
-    filename: EconomyShopGUI-7.4.0.jar
-    url: https://cdn.modrinth.com/data/khsXZqla/versions/hgq1ZuDM/EconomyShopGUI-7.4.0.jar
-    sha512: b313e0a046d5ca64e9238f78d16f1bc9f87657f8140329e47187314387bba789229441c7e002f3bbf55559f01c444398aea6a12a8ede4d5714a62fc96edc1914
+    version: 7.3.4
+    filename: EconomyShopGUI-7.3.4.jar
+    url: https://cdn.modrinth.com/data/khsXZqla/versions/vMyzN3k4/EconomyShopGUI-7.3.4.jar
+    sha512: 5c09b6a9f03b6fcfb1682af329722fb1f3f3503ff1cd7efb8dc9dbc21e0113fbb11d419d79300a3b61a37409a27c9f4fe898ed37527934a349d488a7e06bb0f0
     minecraft:
       - 1.16.5
-      - "26.4"
       - "26.3"
       - "26.2"
       - 26.1.2
@@ -1240,87 +1245,86 @@ plugins:
     sha256: 4d3c502ed2095339b7cb836e8a76d64eb4f78548e29e2d849488deac26b7f8fb
   - name: SkinsRestorer
     source: modrinth
-    version: 15.12.7
+    version: 15.12.6
     filename: SkinsRestorer.jar
-    url: https://cdn.modrinth.com/data/TsLS8Py5/versions/kDI5xf0m/SkinsRestorer.jar
-    sha512: d1c94139236f5a436502fd0fe4f28418b6971d92d5dec957776ecaeb49ad279bdc39820c54b89e1a79ba40aaee1a0716e3ff4f56127f4fbf205002f66f159628
+    url: https://cdn.modrinth.com/data/TsLS8Py5/versions/ziIzW16f/SkinsRestorer.jar
+    sha512: 0ec5070bff7db5098d3fe04b53e6bcd59d74806184b3599ada48ce5576ff4346eece020a3106ba84bdfb703bd138da6d232b7cabf625394291f7728b8dc04497
     minecraft:
-      - "26.4"
-      - "26.3"
-      - "26.2"
-      - 26.1.2
-      - 26.1.1
-      - "26.1"
-      - 1.21.11
-      - 1.21.10
-      - 1.21.9
-      - 1.21.8
-      - 1.21.7
-      - 1.21.6
-      - 1.21.5
-      - 1.21.4
-      - 1.21.3
-      - 1.21.2
-      - 1.21.1
-      - "1.21"
-      - 1.20.6
-      - 1.20.5
-      - 1.20.4
-      - 1.20.3
-      - 1.20.2
-      - 1.20.1
-      - "1.20"
-      - 1.19.4
-      - 1.19.3
-      - 1.19.2
-      - 1.19.1
-      - "1.19"
-      - 1.18.2
-      - 1.18.1
-      - "1.18"
-      - 1.17.1
-      - "1.17"
-      - 1.16.5
-      - 1.16.4
-      - 1.16.3
-      - 1.16.2
-      - 1.16.1
-      - "1.16"
-      - 1.15.2
-      - 1.15.1
-      - "1.15"
-      - 1.14.4
-      - 1.14.3
-      - 1.14.2
-      - 1.14.1
-      - "1.14"
-      - 1.13.2
-      - 1.13.1
-      - "1.13"
-      - 1.12.2
-      - 1.12.1
-      - "1.12"
-      - 1.11.2
-      - 1.11.1
-      - "1.11"
-      - 1.10.2
-      - 1.10.1
       - "1.10"
-      - 1.9.4
-      - 1.9.3
-      - 1.9.2
-      - 1.9.1
-      - "1.9"
-      - 1.8.9
-      - 1.8.8
-      - 1.8.7
-      - 1.8.6
-      - 1.8.5
-      - 1.8.4
-      - 1.8.3
-      - 1.8.2
-      - 1.8.1
+      - 1.10.1
+      - 1.10.2
+      - "1.11"
+      - 1.11.1
+      - 1.11.2
+      - "1.12"
+      - 1.12.1
+      - 1.12.2
+      - "1.13"
+      - 1.13.1
+      - 1.13.2
+      - "1.14"
+      - 1.14.1
+      - 1.14.2
+      - 1.14.3
+      - 1.14.4
+      - "1.15"
+      - 1.15.1
+      - 1.15.2
+      - "1.16"
+      - 1.16.1
+      - 1.16.2
+      - 1.16.3
+      - 1.16.4
+      - 1.16.5
+      - "1.17"
+      - 1.17.1
+      - "1.18"
+      - 1.18.1
+      - 1.18.2
+      - "1.19"
+      - 1.19.1
+      - 1.19.2
+      - 1.19.3
+      - 1.19.4
+      - "1.20"
+      - 1.20.1
+      - 1.20.2
+      - 1.20.3
+      - 1.20.4
+      - 1.20.5
+      - 1.20.6
+      - "1.21"
+      - 1.21.1
+      - 1.21.10
+      - 1.21.11
+      - 1.21.2
+      - 1.21.3
+      - 1.21.4
+      - 1.21.5
+      - 1.21.6
+      - 1.21.7
+      - 1.21.8
+      - 1.21.9
       - "1.8"
+      - 1.8.1
+      - 1.8.2
+      - 1.8.3
+      - 1.8.4
+      - 1.8.5
+      - 1.8.6
+      - 1.8.7
+      - 1.8.8
+      - 1.8.9
+      - "1.9"
+      - 1.9.1
+      - 1.9.2
+      - 1.9.3
+      - 1.9.4
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
+      - "26.3"
   - name: ViaVersion
     source: modrinth
     version: 5.12.2
