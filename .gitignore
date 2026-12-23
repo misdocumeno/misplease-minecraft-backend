@@ -72,3 +72,7 @@ tools/_tmp-*
 *.tsbuildinfo
 
 *.tsbuildinfo
+
+# Go gate local builds (CI builds inside Docker)
+services/gate/gate
+services/gate/*.exe
