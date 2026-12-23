@@ -48,6 +48,7 @@ from decisions import (  # noqa: E402
     freeze_blocker,
     presence_age_seconds,
     redis_endpoint,
+    server_is_empty,
     should_reclaim,
     tick_due,
 )
@@ -170,8 +171,12 @@ def docker(*args: str, timeout: int = 120) -> subprocess.CompletedProcess:
     return subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout)
 
 
+# Logical server names differ from container names for the proxy.
+CONTAINER_NAMES = {"velocity": "misplease-proxy"}
+
+
 def container(name: str) -> str:
-    return f"misplease-{name}"
+    return CONTAINER_NAMES.get(name, f"misplease-{name}")
 
 
 def cgroup_dir(name: str) -> Path:
@@ -206,7 +211,12 @@ def probe_liveness(server: str) -> None:
 
     Alert first, restart only if it stays stuck. A deploy in flight is exempt:
     `compose up` reboots the backend and RCON is down for a minute or so.
+
+    The proxy is skipped: its readiness/wake path is probed by the gate and
+    Velocircon does not behave like the Paper RCON `list` command.
     """
+    if server == "velocity":
+        return
     now = time.monotonic()
     if now - probed_at.get(server, 0.0) < PROBE_SECONDS:
         return
@@ -262,8 +272,7 @@ def empty_servers(presence: dict | None) -> set[str] | None:
     """Names that currently have no players, or None if there is no data at all."""
     if not presence:
         return None
-    occupied = presence.get("servers") or {}
-    return {name for name in SERVERS if int(occupied.get(name, 0)) == 0}
+    return {name for name in SERVERS if server_is_empty(name, presence)}
 
 
 def deploy_pending() -> bool:
@@ -329,31 +338,40 @@ def freeze(server: str) -> None:
     name = container(server)
     log(f"{server}: freezing")
 
-    if not rcon_ready(server):
-        log(f"{server}: RCON not answering, not freezing")
-        return
+    if server == "velocity":
+        # The proxy has no world to save. Freeze only when the proxy itself
+        # reports zero players; RCON `list` is not the readiness contract here.
+        presence = read_json(PRESENCE_KEY)
+        if not server_is_empty(server, presence):
+            log(f"{server}: presence is not empty, not freezing")
+            empty_since.pop(server, None)
+            return
+    else:
+        if not rcon_ready(server):
+            log(f"{server}: RCON not answering, not freezing")
+            return
 
-    # Last gate before the irreversible part: ask the server itself. Presence is
-    # published by the proxy on join/leave, so a desynced proxy or a stale Redis
-    # value must not be able to freeze a server with people on it.
-    listing = rcon(server, "list")
-    m = re.search(r"There are (\d+)", listing or "")
-    if m is None:
-        log(f"{server}: cannot read `list` output ({listing.strip()[:60]!r}), not freezing")
-        return
-    if int(m.group(1)) != 0:
-        log(f"{server}: {m.group(1)} players online, not freezing")
-        empty_since.pop(server, None)
-        return
+        # Last gate before the irreversible part: ask the server itself. Presence is
+        # published by the proxy on join/leave, so a desynced proxy or a stale Redis
+        # value must not be able to freeze a server with people on it.
+        listing = rcon(server, "list")
+        m = re.search(r"There are (\d+)", listing or "")
+        if m is None:
+            log(f"{server}: cannot read `list` output ({listing.strip()[:60]!r}), not freezing")
+            return
+        if int(m.group(1)) != 0:
+            log(f"{server}: {m.group(1)} players online, not freezing")
+            empty_since.pop(server, None)
+            return
 
-    saved = rcon(server, "save-all flush")
-    log(f"{server}: {saved.strip()[:80]}")
-    if "Saved the game" not in saved and "Saving" not in saved:
-        log(f"{server}: save not confirmed, not freezing")
-        return
-    # `save-all flush` returns once vanilla has written, but region/chunk IO can
-    # still be in flight; give it a moment so the freeze never lands on a write.
-    time.sleep(3)
+        saved = rcon(server, "save-all flush")
+        log(f"{server}: {saved.strip()[:80]}")
+        if "Saved the game" not in saved and "Saving" not in saved:
+            log(f"{server}: save not confirmed, not freezing")
+            return
+        # `save-all flush` returns once vanilla has written, but region/chunk IO can
+        # still be in flight; give it a moment so the freeze never lands on a write.
+        time.sleep(3)
 
     res = docker("pause", name)
     if res.returncode != 0:
@@ -414,6 +432,12 @@ def thaw(server: str) -> None:
     # so it still says "empty since hours ago" right after a wake; without this a
     # thawed server freezes again on the next tick, in the middle of the join.
     empty_since[server] = time.monotonic()
+    if server == "velocity":
+        # The gate probes the proxy's real status handshake before splicing the
+        # waiting client; this agent only owns the unpause.
+        log(f"{server}: unpaused, gate will hold until status answers")
+        clear_wake(server)
+        return
     started = time.monotonic()
     while time.monotonic() - started < 60:
         if rcon_ready(server):

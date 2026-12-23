@@ -14,3 +14,8 @@ scrape_configs:
   - job_name: cadvisor
     static_configs:
       - targets: ["cadvisor:8080"]
+
+  # Proxy gate metrics (the gate joins the misplease network via obs compose).
+  - job_name: gate
+    static_configs:
+      - targets: ["misplease-gate:9101"]

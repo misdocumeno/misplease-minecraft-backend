@@ -103,6 +103,9 @@ services:
       - ./tools/obs/vmagent/vmagent.yml:/etc/vmagent.yml:ro
     ports:
       - 127.0.0.1:8429:8429
+    networks:
+      - default
+      - misplease
     mem_limit: 64m
     cpus: 0.5
     logging: *logging

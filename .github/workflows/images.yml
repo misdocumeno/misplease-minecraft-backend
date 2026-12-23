@@ -16,6 +16,7 @@ on:
       - "infra/**"
       - "plugins/**"
       - "services/auth/**"
+      - "services/gate/**"
       - "packages/db/**"
       - "package.json"
       - "package-lock.json"
@@ -30,6 +31,7 @@ on:
       - "infra/**"
       - "plugins/**"
       - "services/auth/**"
+      - "services/gate/**"
       - "packages/db/**"
       - "package.json"
       - "package-lock.json"
@@ -53,6 +55,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       auth: ${{ steps.resolve.outputs.auth }}
+      gate: ${{ steps.resolve.outputs.gate }}
       servers_json: ${{ steps.resolve.outputs.servers_json }}
     steps:
       - uses: actions/checkout@v5
@@ -67,6 +70,8 @@ jobs:
               - 'packages/db/**'
               - 'package.json'
               - 'package-lock.json'
+            gate:
+              - 'services/gate/**'
             shared:
               - 'docker/**'
               - 'docker-compose.yml'
@@ -104,11 +109,13 @@ jobs:
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             auth=true
+            gate=true
             main=true
             tech=true
             velocity=true
           else
             f_auth='${{ steps.filter.outputs.auth }}'
+            f_gate='${{ steps.filter.outputs.gate }}'
             f_shared='${{ steps.filter.outputs.shared }}'
             f_plugins_all='${{ steps.filter.outputs.plugins_all }}'
             f_plugins_backend='${{ steps.filter.outputs.plugins_backend }}'
@@ -120,15 +127,18 @@ jobs:
             # Shared docker/lock/workflow or Gradle root → every image.
             if [[ "$f_shared" == "true" || "$f_plugins_all" == "true" ]]; then
               auth=true
+              gate=true
               main=true
               tech=true
               velocity=true
             else
               auth=false
+              gate=false
               main=false
               tech=false
               velocity=false
               [[ "$f_auth" == "true" ]] && auth=true
+              [[ "$f_gate" == "true" ]] && gate=true
               [[ "$f_plugins_backend" == "true" || "$f_main" == "true" ]] && main=true
               [[ "$f_plugins_backend" == "true" || "$f_tech" == "true" ]] && tech=true
               [[ "$f_plugins_velocity" == "true" || "$f_velocity" == "true" ]] && velocity=true
@@ -153,8 +163,9 @@ jobs:
           fi
 
           echo "auth=$auth" >> "$GITHUB_OUTPUT"
+          echo "gate=$gate" >> "$GITHUB_OUTPUT"
           echo "servers_json=$servers_json" >> "$GITHUB_OUTPUT"
-          echo "Resolved auth=$auth servers=$servers_json"
+          echo "Resolved auth=$auth gate=$gate servers=$servers_json"
 
   auth:
     needs: changes
@@ -187,6 +198,41 @@ jobs:
             ghcr.io/${{ github.repository }}/auth:dev
           cache-from: type=gha,scope=auth
           cache-to: type=gha,mode=max,scope=auth
+
+  gate:
+    needs: changes
+    if: needs.changes.outputs.gate == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/gate/go.mod
+
+      - name: Go tests
+        run: cd services/gate && go test ./...
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        if: env.PUSH_IMAGES == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: services/gate/Dockerfile
+          pull: true
+          push: ${{ env.PUSH_IMAGES == 'true' }}
+          tags: |
+            ghcr.io/${{ github.repository }}/gate:${{ github.sha }}
+            ghcr.io/${{ github.repository }}/gate:dev
+          cache-from: type=gha,scope=gate
+          cache-to: type=gha,mode=max,scope=gate
 
   servers:
     needs: changes
@@ -429,13 +475,14 @@ jobs:
   # Deploy pins IMAGE_TAG=$sha for every service. paths-filter skips unchanged cells, so
   # those :$sha tags would 404 — retag :dev → :$sha for anything not rebuilt this run.
   promote-sha-tags:
-    needs: [changes, auth, servers, unit]
+    needs: [changes, auth, gate, servers, unit]
     if: |
       always() &&
       github.event_name != 'pull_request' &&
       needs.changes.result == 'success' &&
       needs.unit.result == 'success' &&
       (needs.auth.result == 'success' || needs.auth.result == 'skipped') &&
+      (needs.gate.result == 'success' || needs.gate.result == 'skipped') &&
       (needs.servers.result == 'success' || needs.servers.result == 'skipped')
     runs-on: ubuntu-24.04
     steps:
@@ -445,13 +492,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Ensure auth/main/tech/velocity have :${{ github.sha }}
+      - name: Ensure auth/main/tech/velocity/gate have :${{ github.sha }}
         env:
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for name in auth main tech velocity; do
+          for name in auth main tech velocity gate; do
             img="ghcr.io/${REPO}/${name}"
             if docker manifest inspect "${img}:${SHA}" >/dev/null 2>&1; then
               echo "${name}:${SHA} already present"

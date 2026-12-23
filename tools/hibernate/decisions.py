@@ -33,6 +33,22 @@ def redis_endpoint(url: str) -> tuple[str, int, str, str | None]:
     )
 
 
+def server_is_empty(server: str, presence: dict | None) -> bool:
+    """Whether one managed server has no players according to proxy presence.
+
+    Backends are checked through the per-server counts. The proxy itself has no
+    entry in `servers` (that map only lists backends with players), so it must
+    use the overall count/empty flag or it would look empty while people are on
+    main/tech.
+    """
+    if not presence:
+        return False
+    if server == "velocity":
+        return presence.get("empty") is True and int(presence.get("count") or 0) == 0
+    occupied = presence.get("servers") or {}
+    return int(occupied.get(server, 0)) == 0
+
+
 def presence_age_seconds(updated_at: str, now: datetime) -> float:
     """Seconds since the presence payload was last *changed*.
 

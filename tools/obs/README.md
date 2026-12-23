@@ -10,7 +10,7 @@ Prometheus/Loki/Tempo would push it into swap.
 | `victoria-traces` | OTLP traces store, 14 d | yes (idle until instrumented) |
 | `victoria-logs` | logs store, 7 d | yes |
 | `fluent-bit` | container logs -> VictoriaLogs | yes (~4 MB) |
-| `vmagent` | scrapes node-exporter + cAdvisor -> VictoriaMetrics | yes (~5 MB) |
+| `vmagent` | scrapes node-exporter + cAdvisor + gate -> VictoriaMetrics | yes (~5 MB) |
 | `node-exporter` | host metrics | yes (~2 MB) |
 | `cadvisor` | per-container metrics | yes (~12 MB) |
 | `vtagent` | OTLP/gRPC trace receiver -> VictoriaTraces | yes (~3 MB) |

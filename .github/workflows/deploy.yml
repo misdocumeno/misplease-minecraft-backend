@@ -116,6 +116,9 @@ jobs:
                   or path.startswith("tools/obs/")
                   # Host hibernate agent: its own container, no game image, no jar.
                   or path.startswith("tools/hibernate/")
+                  # Docs never change what runs (mixed obs/docs commits still
+                  # pin immediately instead of waiting for a no-op images run).
+                  or path.endswith(".md")
               )
 
           other = [f for f in files if not pin_only(f)]

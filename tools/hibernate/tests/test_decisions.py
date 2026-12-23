@@ -9,6 +9,7 @@ from decisions import (  # noqa: E402
     freeze_blocker,
     presence_age_seconds,
     redis_endpoint,
+    server_is_empty,
     should_reclaim,
     tick_due,
 )
@@ -118,6 +119,27 @@ class TickDueTest(unittest.TestCase):
     def test_sleeping_ticks_after_the_poll(self):
         self.assertTrue(tick_due(sleeping=True, now=15.0, last_tick=0.0, poll_seconds=15))
         self.assertTrue(tick_due(sleeping=True, now=99.0, last_tick=0.0, poll_seconds=15))
+
+
+class PresenceEmptyTest(unittest.TestCase):
+    def test_proxy_uses_overall_count_not_servers_map(self):
+        busy = {"empty": False, "count": 2, "servers": {"main": 2}}
+        self.assertFalse(server_is_empty("velocity", busy))
+        self.assertFalse(server_is_empty("main", busy))
+        self.assertTrue(server_is_empty("tech", busy))
+
+    def test_proxy_empty_only_when_flag_and_count_agree(self):
+        empty = {"empty": True, "count": 0, "servers": {}}
+        self.assertTrue(server_is_empty("velocity", empty))
+        self.assertFalse(server_is_empty("velocity", {"empty": True, "count": 1}))
+        self.assertFalse(server_is_empty("velocity", {"empty": False, "count": 0}))
+        self.assertFalse(server_is_empty("velocity", None))
+
+
+class ContainerNameTest(unittest.TestCase):
+    def test_proxy_maps_to_misplease_proxy(self):
+        self.assertEqual(agent.container("velocity"), "misplease-proxy")
+        self.assertEqual(agent.container("main"), "misplease-main")
 
 
 class PresenceAgeTest(unittest.TestCase):

@@ -8,7 +8,7 @@ set -euo pipefail
 
 COMPOSE_FILE="${1:?compose file}"
 TIMEOUT_S="${2:-180}"
-CONTAINERS=(misplease-proxy misplease-main misplease-tech misplease-auth)
+CONTAINERS=(misplease-gate misplease-proxy misplease-main misplease-tech misplease-auth)
 BOOT_CONTAINERS=(misplease-proxy misplease-main misplease-tech)
 
 # Blocking only — same family as docker/smoke-check.sh FAIL_RE, plus overlay/TAB fatals.

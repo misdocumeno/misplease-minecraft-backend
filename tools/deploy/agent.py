@@ -64,7 +64,7 @@ MAINTENANCE_VALUE = os.environ.get(
 )
 SERVICES = os.environ.get(
     "DEPLOY_SERVICES",
-    "velocity main tech auth db-migrate db redis resource-pack hibernate",
+    "gate velocity main tech auth db-migrate db redis resource-pack hibernate",
 ).split()
 HEALTH_SCRIPT = Path(
     os.environ.get(
@@ -1178,6 +1178,7 @@ def write_last_good(st: dict[str, Any], sha: str) -> dict[str, Any]:
         "sha": sha,
         "savedAt": _now(),
         "images": {
+            "gate": image_digest("gate"),
             "velocity": image_digest("velocity"),
             "main": image_digest("main"),
             "tech": image_digest("tech"),

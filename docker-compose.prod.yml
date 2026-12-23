@@ -18,6 +18,31 @@ x-logging: &logging
     max-file: "2"
 
 services:
+  # Always-on front door: answers status pings from cache, holds logins while
+  # waking a paused Velocity, then splices TCP/UDP once it answers a real status
+  # handshake. During the alongside rollout only loopback test ports are
+  # published; cutover gives it 25565/19132 and removes them from velocity.
+  gate:
+    image: ghcr.io/misdocumeno/misplease-minecraft-backend/gate:${IMAGE_TAG:?set IMAGE_TAG to a commit sha}
+    container_name: misplease-gate
+    logging: *logging
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 128m
+    environment:
+      - REDIS_URL=redis://default:${REDIS_PASSWORD}@redis:6379/0
+    ports:
+      - 127.0.0.1:25566:25565
+      - 127.0.0.1:19133:19132/udp
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/gate", "healthcheck"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
   velocity:
     image: ghcr.io/misdocumeno/misplease-minecraft-backend/velocity:${IMAGE_TAG:?set IMAGE_TAG to a commit sha}
     container_name: misplease-proxy
