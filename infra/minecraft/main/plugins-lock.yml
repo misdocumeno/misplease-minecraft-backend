@@ -581,10 +581,10 @@ plugins:
       - 1.21.10
   - name: RoseStacker
     source: github
-    version: v26.3.6
+    version: v26.4.1
     filename: RoseStacker.jar
-    url: https://api.github.com/repos/misdocumeno/RoseStacker/releases/tags/v26.3.6
-    sha256: 17feb9e5910a5561451f12d194f3a6dce31721de7da2122e8fa0d15c1a40a5c4
+    url: https://api.github.com/repos/misdocumeno/RoseStacker/releases/tags/v26.4.1
+    sha256: 75e32103b28565ad887c7662d957cf13906e47d8854ec0f48f3945825da93a4f
   - name: SimpleScore
     source: modrinth
     version: 4.3.1
@@ -1048,12 +1048,13 @@ plugins:
     sha256: 6a91ec9b0d71e6d86b7d4739975e8ffffe78bcba1a038359ae2f406d73e43087
   - name: EconomyShopGUI
     source: modrinth
-    version: 7.3.4
-    filename: EconomyShopGUI-7.3.4.jar
-    url: https://cdn.modrinth.com/data/khsXZqla/versions/vMyzN3k4/EconomyShopGUI-7.3.4.jar
-    sha512: 5c09b6a9f03b6fcfb1682af329722fb1f3f3503ff1cd7efb8dc9dbc21e0113fbb11d419d79300a3b61a37409a27c9f4fe898ed37527934a349d488a7e06bb0f0
+    version: 7.4.0
+    filename: EconomyShopGUI-7.4.0.jar
+    url: https://cdn.modrinth.com/data/khsXZqla/versions/hgq1ZuDM/EconomyShopGUI-7.4.0.jar
+    sha512: b313e0a046d5ca64e9238f78d16f1bc9f87657f8140329e47187314387bba789229441c7e002f3bbf55559f01c444398aea6a12a8ede4d5714a62fc96edc1914
     minecraft:
       - 1.16.5
+      - "26.4"
       - "26.3"
       - "26.2"
       - 26.1.2
@@ -1216,10 +1217,10 @@ plugins:
     sha256: befd0bdf871717efe95456669d2ac73d7c4aa2f28f165db7d9cd8ac772ff03f7
   - name: Slimefun
     source: github
-    version: vRC-37-misplease.2
+    version: vRC-37-misplease.3
     filename: Slimefun.jar
-    url: https://api.github.com/repos/misdocumeno/Slimefun4/releases/tags/vRC-37-misplease.2
-    sha256: 4a94f80b77f969128b1fc5fd4a66fabd5155d7ab7bedf934d562a9cc0533b9cc
+    url: https://api.github.com/repos/misdocumeno/Slimefun4/releases/tags/vRC-37-misplease.3
+    sha256: 1a2f1158fa20b1804acabf14d57ab71db17c7f60dc0f82df2dba468db282616a
   - name: QuickShop
     source: github
     version: v5.1.2.5-misplease.1

@@ -108,11 +108,11 @@ plugins:
   # - name: RoseStacker
   #   source: modrinth
   #   slug: rosestacker
-  # Fork of Rosewood-Development/RoseStacker, NMS trimmed to v26_3_R1 only.
+  # Fork of Rosewood-Development/RoseStacker with a Paper 26.4 NMS adapter.
   - name: RoseStacker
     source: github
     repo: misdocumeno/RoseStacker
-    version: v26.3.6
+    version: v26.4.1
     jar: /^RoseStacker/
   - name: SimpleScore
     source: modrinth
@@ -265,7 +265,7 @@ plugins:
   - name: Slimefun
     source: github
     repo: misdocumeno/Slimefun4
-    version: vRC-37-misplease.2
+    version: vRC-37-misplease.3
     jar: /^Slimefun\.jar$/
   # Release also ships a thin *-SNAPSHOT.jar without deps; pin the shaded QuickShop.jar.
   - name: QuickShop
