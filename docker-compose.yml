@@ -10,8 +10,9 @@ services:
     environment:
       - REDIS_URL=redis://default:${REDIS_PASSWORD}@redis:6379/0
     ports:
-      - 127.0.0.1:25566:25565
-      - 127.0.0.1:19133:19132/udp
+      - 25565:25565
+      - 19132:19132/tcp
+      - 19132:19132/udp
     depends_on:
       redis:
         condition: service_healthy
@@ -66,8 +67,6 @@ services:
     volumes:
       - ./infra/velocity/config:/config:ro
       - ./infra/velocity/data:/data
-    ports:
-      - 25565:25577
     depends_on:
       db-migrate:
         condition: service_completed_successfully

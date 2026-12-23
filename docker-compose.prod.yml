@@ -20,8 +20,7 @@ x-logging: &logging
 services:
   # Always-on front door: answers status pings from cache, holds logins while
   # waking a paused Velocity, then splices TCP/UDP once it answers a real status
-  # handshake. During the alongside rollout only loopback test ports are
-  # published; cutover gives it 25565/19132 and removes them from velocity.
+  # handshake. Owns the public Java (25565) and Bedrock (19132) ports.
   gate:
     image: ghcr.io/misdocumeno/misplease-minecraft-backend/gate:${IMAGE_TAG:?set IMAGE_TAG to a commit sha}
     container_name: misplease-gate
@@ -32,8 +31,10 @@ services:
     environment:
       - REDIS_URL=redis://default:${REDIS_PASSWORD}@redis:6379/0
     ports:
-      - 127.0.0.1:25566:25565
-      - 127.0.0.1:19133:19132/udp
+      - 25565:25565
+      # Geyser 2.12 is NetherNet by default: TCP signaling + UDP play on 19132.
+      - 19132:19132/tcp
+      - 19132:19132/udp
     depends_on:
       redis:
         condition: service_healthy
@@ -81,11 +82,8 @@ services:
     volumes:
       - ./infra/velocity/config:/config:ro
       - ./infra/velocity/data:/data
-    ports:
-      - 25565:25577
-      # Bedrock (Geyser-Velocity). UDP required; TCP helps newer Bedrock transports.
-      - 19132:19132/udp
-      - 19132:19132/tcp
+    # No public ports: clients reach gate on 25565/19132; gate forwards to
+    # velocity:25577 (Java) and velocity:19132 (Bedrock TCP signaling + UDP).
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -380,7 +378,7 @@ services:
       REDIS_URL: redis://default:${REDIS_PASSWORD}@redis:6379/0
       RCON_PASSWORD: ${RCON_PASSWORD:-}
       RCON_PORT: "25575"
-      HIBERNATE_SERVERS: ${HIBERNATE_SERVERS:-main,tech}
+      HIBERNATE_SERVERS: ${HIBERNATE_SERVERS:-main,tech,velocity}
       HIBERNATE_AFTER_SECONDS: ${HIBERNATE_AFTER_SECONDS:-600}
       HIBERNATE_RECLAIM_STEP_MB: ${HIBERNATE_RECLAIM_STEP_MB:-512}
       HIBERNATE_RECLAIM_FLOOR_MB: ${HIBERNATE_RECLAIM_FLOOR_MB:-192}

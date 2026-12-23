@@ -24,6 +24,5 @@ coalescing and timeouts are documented in `.local/notes/proxy-hibernate-gate.md`
 Tests: `cd services/gate && go test ./...` (no external dependencies).
 Image: `services/gate/Dockerfile` (multi-stage, scratch, non-root, read-only).
 
-The compose service publishes loopback `25566`, `19134` and `19133` during the
-alongside rollout; the cutover commit gives it the public ports and removes them
-from Velocity.
+Prod publishes `25565/19132` on the gate only; Velocity has no public ports
+(gate forwards to `velocity:25577` and `velocity:19132`).
