@@ -3,7 +3,8 @@
 server:
   source: papermc
   id: paper
-  version: "26.3"
+  version: "26.4.1"
+  channel: beta
 
 plugins:
   - name: ActionHealth

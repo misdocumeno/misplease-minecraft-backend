@@ -9,7 +9,7 @@
 server:
   source: purpur
   id: purpur
-  version: "26.3"
+  version: "26.4.1"
 
 plugins:
   - name: ActionHealth
@@ -264,7 +264,7 @@ plugins:
   - name: Slimefun
     source: github
     repo: misdocumeno/Slimefun4
-    version: vRC-37-misplease.1
+    version: vRC-37-misplease.2
     jar: /^Slimefun\.jar$/
   # Release also ships a thin *-SNAPSHOT.jar without deps; pin the shaded QuickShop.jar.
   - name: QuickShop

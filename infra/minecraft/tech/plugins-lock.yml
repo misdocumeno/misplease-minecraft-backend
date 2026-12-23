@@ -1,12 +1,12 @@
 server:
   name: paper
   source: papermc
-  version: 26.3+244
-  filename: paper-26.3-244.jar
-  url: https://fill-data.papermc.io/v1/objects/9601f9a26a2a52a0f2c807cf1abf691f96ee4fb287878313b601cebc2c51eabf/paper-26.3-244.jar
-  sha256: 9601f9a26a2a52a0f2c807cf1abf691f96ee4fb287878313b601cebc2c51eabf
+  version: 26.4.1+88
+  filename: paper-26.4.1-88.jar
+  url: https://fill-data.papermc.io/v1/objects/063a920abf3c9ee50c1e17dae69cf6b15716790c3bd7c033f799d0e52052c06c/paper-26.4.1-88.jar
+  sha256: 063a920abf3c9ee50c1e17dae69cf6b15716790c3bd7c033f799d0e52052c06c
   minecraft:
-    - "26.3"
+    - 26.4.1
 plugins:
   - name: ActionHealth
     source: github
