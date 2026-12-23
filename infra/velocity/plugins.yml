@@ -55,7 +55,7 @@ plugins:
   - name: FloodgateSqliteDatabase
     source: github
     repo: misdocumeno/Floodgate-misplease
-    version: v2.2.5-misplease.1
+    version: v2.2.5-misplease.2
     jar: /^floodgate-sqlite-database\.jar$/
   # Virtual world for the proxy login limbo. velocity-limbo declares it as a hard
   # dependency, so this entry must exist before that plugin can load. Not on

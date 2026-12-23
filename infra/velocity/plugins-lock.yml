@@ -245,10 +245,10 @@ plugins:
       - "26.3"
   - name: Floodgate
     source: geysermc
-    version: 2.2.5-b141
+    version: 2.2.5-b143
     filename: floodgate-velocity.jar
-    url: https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/velocity
-    sha256: 649835022de37ff09255fc626d4bfe7bc2a3b926d07b0dfaf1f51e12bf37001d
+    url: https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/velocity
+    sha256: 6f07bb5e0c7ba31c91cc24e7bbf83b1b6b48105fd23ac54f7b5190edd7720113
   - name: Geyser
     source: geysermc
     version: 2.12.1-b1302
@@ -257,9 +257,9 @@ plugins:
     sha256: 0a5716a8b6811ed8d1f26b668e3ccd30f5a59cdcfef3b95b56f40528ab75a7ab
   - name: FloodgateSqliteDatabase
     source: github
-    version: v2.2.5-misplease.1
+    version: v2.2.5-misplease.2
     filename: floodgate-sqlite-database.jar
-    url: https://api.github.com/repos/misdocumeno/Floodgate-misplease/releases/tags/v2.2.5-misplease.1
+    url: https://api.github.com/repos/misdocumeno/Floodgate-misplease/releases/tags/v2.2.5-misplease.2
     sha256: 2b2e1fa604bb16e644e7ba33bb383c563bddcfe3b3a280cf4983ee6c7abff952
   - name: LibertyBans
     source: modrinth
