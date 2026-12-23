@@ -94,7 +94,7 @@ plugins:
     source: spiget
     version: "455215"
     filename: DeathCoordinates-1.12.1.jar
-    url: https://cdn.spiget.org/file/spiget-resources/43318.jar
+    url: https://avocado.api.spiget.org/v2/resources/43318/versions/455215/download/proxy
     sha256: 089e2bcf96c215c9dbecc5414b69379570f1c34f4accf6c926febe50136f8334
   - name: EssentialsX
     source: github
@@ -955,25 +955,25 @@ plugins:
     source: spiget
     version: "655380"
     filename: Jobs-5.2.6.7.jar
-    url: https://cdn.spiget.org/file/spiget-resources/4216.jar
+    url: https://avocado.api.spiget.org/v2/resources/4216/versions/655380/download/proxy
     sha256: 21dfc80ec85bb253e88cbc0de1bd379ea69c96ba5135d04dd185043ebb903b3f
   - name: CMILib
     source: spiget
     version: "664950"
     filename: CMILib-1.6.1.6.jar
-    url: https://cdn.spiget.org/file/spiget-resources/87610.jar
-    sha256: 968e04de4db843f58f612aa0b33718cf5b9fd3969b87a744ef562a99d18dd1a0
+    url: https://avocado.api.spiget.org/v2/resources/87610/versions/664950/download/proxy
+    sha256: 2d052a075d7d432cebcf80d9969a546f4418cf94d8b1a9e652cccebc0d84fefb
   - name: VillagerTradeLimiter
     source: spiget
     version: "503160"
     filename: VillagerTradeLimiter-1.6.4.jar
-    url: https://cdn.spiget.org/file/spiget-resources/87210.jar
+    url: https://avocado.api.spiget.org/v2/resources/87210/versions/503160/download/proxy
     sha256: 03d272ad3752427653939ca88bd7dbf5dfae27cba8241d74de5a1dd69189d77b
   - name: GravityTubes
     source: spiget
     version: "440120"
     filename: GravityTubes-1.11.4.jar
-    url: https://cdn.spiget.org/file/spiget-resources/64624.jar
+    url: https://avocado.api.spiget.org/v2/resources/64624/versions/440120/download/proxy
     sha256: 5364902bba8167f8e3fb4a2cec4061271fc2d5e12052efb8849c77cad3d63e27
   - name: BKCommonLib
     source: modrinth
@@ -1061,7 +1061,7 @@ plugins:
     source: spiget
     version: "643429"
     filename: LightCleaner-2.0.0.jar
-    url: https://cdn.spiget.org/file/spiget-resources/42469.jar
+    url: https://avocado.api.spiget.org/v2/resources/42469/versions/643429/download/proxy
     sha256: 6a91ec9b0d71e6d86b7d4739975e8ffffe78bcba1a038359ae2f406d73e43087
   - name: EconomyShopGUI
     source: modrinth

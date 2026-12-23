@@ -8,7 +8,6 @@ interface SpigetVersion {
 
 interface SpigetResource {
   external?: boolean
-  version?: { id?: number }
 }
 
 function filename(pluginName: string, versionName: string): string {
@@ -49,10 +48,10 @@ export async function resolveSpiget(plugin: DesiredPlugin): Promise<ResolvedArti
     throw new Error(`spiget returned version ${version.id} instead of ${plugin.version}`)
   }
 
-  const current = resource.version?.id !== undefined && String(version.id) === String(resource.version.id)
-  // api.spiget.org/proxy is Cloudflare-rate-limited; avocado serves old version jars.
-  const proxy = `https://avocado.api.spiget.org/v2/resources/${plugin.id}/versions/${version.id}/download/proxy`
-  const url = current ? `https://cdn.spiget.org/file/spiget-resources/${plugin.id}.jar` : proxy
+  // Always use the version-specific URL: cdn.spiget.org/file/spiget-resources/<id>.jar
+  // is a mutable "latest" alias and breaks the lock hash when a new version drops.
+  // api.spiget.org/proxy is Cloudflare-rate-limited; avocado serves the same bytes.
+  const url = `https://avocado.api.spiget.org/v2/resources/${plugin.id}/versions/${version.id}/download/proxy`
   return {
     name: plugin.name,
     source: "spiget",

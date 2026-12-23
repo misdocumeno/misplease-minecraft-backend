@@ -18,7 +18,7 @@ plugins:
     source: spiget
     version: "455215"
     filename: DeathCoordinates-1.12.1.jar
-    url: https://cdn.spiget.org/file/spiget-resources/43318.jar
+    url: https://avocado.api.spiget.org/v2/resources/43318/versions/455215/download/proxy
     sha256: 089e2bcf96c215c9dbecc5414b69379570f1c34f4accf6c926febe50136f8334
   - name: EssentialsX
     source: github
