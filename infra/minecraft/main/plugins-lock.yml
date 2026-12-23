@@ -21,11 +21,47 @@ plugins:
     url: https://api.github.com/repos/alex9849/advanced-region-market/releases/tags/3.5.5
     sha256: a6a43ab319c62e360d5b8d720756111398a34aefc5277d973f369253944e484a
   - name: AutoSellChests
-    source: github
-    version: v3.1.1-misplease.1
-    filename: AutoSellChests.jar
-    url: https://api.github.com/repos/misdocumeno/AutoSellChests/releases/tags/v3.1.1-misplease.1
-    sha256: 0a9fd1fddf4b06f9dd70302e7ea83c21afca0d8cafe4f5e667f5ac72c3ed9da9
+    source: hangar
+    version: 3.1.1
+    filename: AutoSellChests-3.1.1.jar
+    url: https://hangarcdn.papermc.io/plugins/GPPlugins/AutoSellChests/versions/3.1.1/PAPER/AutoSellChests-3.1.1.jar
+    sha256: 4d30f51204ac222a2c1c531c09c1bc17e85f062b46093b473bfc52994c65eb34
+    minecraft:
+      - 1.16.5
+      - "1.17"
+      - 1.17.1
+      - "1.18"
+      - 1.18.1
+      - 1.18.2
+      - "1.19"
+      - 1.19.1
+      - 1.19.2
+      - 1.19.3
+      - 1.19.4
+      - "1.20"
+      - 1.20.1
+      - 1.20.2
+      - 1.20.3
+      - 1.20.4
+      - 1.20.5
+      - 1.20.6
+      - "1.21"
+      - 1.21.1
+      - 1.21.10
+      - 1.21.11
+      - 1.21.2
+      - 1.21.3
+      - 1.21.4
+      - 1.21.5
+      - 1.21.6
+      - 1.21.7
+      - 1.21.8
+      - 1.21.9
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
+      - "26.3"
   - name: Chunky
     source: modrinth
     version: 1.5.66
@@ -233,17 +269,32 @@ plugins:
       - "26.2"
       - "26.3"
   - name: FastAsyncWorldEdit
-    source: github
-    version: 2.16.4-26.4-pr3761.1
-    filename: FastAsyncWorldEdit-Paper-2.16.4-SNAPSHOT.jar
-    url: https://api.github.com/repos/misdocumeno/FastAsyncWorldEdit/releases/tags/2.16.4-26.4-pr3761.1
-    sha256: 72524a4b7dfe55968766a703ef1eb09f0a38bd5ec0b1eb8282e14c12fcdb9339
+    source: modrinth
+    version: 2.16.3
+    filename: FastAsyncWorldEdit-Paper-2.16.3.jar
+    url: https://cdn.modrinth.com/data/z4HZZnLr/versions/lmHhJ4ZF/FastAsyncWorldEdit-Paper-2.16.3.jar
+    sha512: bb133e5cf1ecac8c6044d35e349e8d6536179b2f53c6bc4193df5643f1a1bcfc98e35226f5c718a753b89ad01f9bed1e3e2a3f903ed4fb34c39f9b1232f3bdde
+    minecraft:
+      - 1.21.1
+      - 1.21.4
+      - 1.21.5
+      - 1.21.6
+      - 1.21.7
+      - 1.21.8
+      - 1.21.9
+      - 1.21.10
+      - 1.21.11
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
+      - "26.3"
   - name: SuperiorSkyblock2
     source: jenkins
-    version: "1000"
-    filename: SuperiorSkyblock2-2026.3-b1000.jar
-    url: https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20Dev%20Builds/1000/artifact/target/SuperiorSkyblock2-2026.3-b1000.jar
-    sha256: c9ead3191553fc98387e267115a96c5506ab15222d8afe672cd1639a67a02443
+    version: "11"
+    filename: SuperiorSkyblock2-2026.3.jar
+    url: https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20Stable%20Builds/11/artifact/target/SuperiorSkyblock2-2026.3.jar
+    sha256: 552a9ad27b2ccf0b6a8e124805220333c125e361a992a8e82deb62088ba831c1
   - name: PlotSquared
     source: git
     version: b8adab234e45d1357395fc745566d397ff20498b
@@ -252,11 +303,87 @@ plugins:
     jar: /^plotsquared-bukkit-/
     java: "25"
   - name: DecentHolograms
-    source: github
-    version: v2.10.3-26.4-f7823d6.1
-    filename: DecentHolograms-2.10.3-SNAPSHOT+f7823d6.jar
-    url: https://api.github.com/repos/misdocumeno/DecentHolograms/releases/tags/v2.10.3-26.4-f7823d6.1
-    sha256: a76cdc0887b55c849e8b15cc0f7907b7d684f47e8b8f11f9b682e48a35230449
+    source: modrinth
+    version: 2.10.2
+    filename: DecentHolograms-2.10.2.jar
+    url: https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar
+    sha512: f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce
+    minecraft:
+      - "1.10"
+      - 1.10.1
+      - 1.10.2
+      - "1.11"
+      - 1.11.1
+      - 1.11.2
+      - "1.12"
+      - 1.12.1
+      - 1.12.2
+      - "1.13"
+      - 1.13.1
+      - 1.13.2
+      - "1.14"
+      - 1.14.1
+      - 1.14.2
+      - 1.14.3
+      - 1.14.4
+      - "1.15"
+      - 1.15.1
+      - 1.15.2
+      - "1.16"
+      - 1.16.1
+      - 1.16.2
+      - 1.16.3
+      - 1.16.4
+      - 1.16.5
+      - "1.17"
+      - 1.17.1
+      - "1.18"
+      - 1.18.1
+      - 1.18.2
+      - "1.19"
+      - 1.19.1
+      - 1.19.2
+      - 1.19.3
+      - 1.19.4
+      - "1.20"
+      - 1.20.1
+      - 1.20.2
+      - 1.20.3
+      - 1.20.4
+      - 1.20.5
+      - 1.20.6
+      - "1.21"
+      - 1.21.1
+      - 1.21.10
+      - 1.21.11
+      - 1.21.2
+      - 1.21.3
+      - 1.21.4
+      - 1.21.5
+      - 1.21.6
+      - 1.21.7
+      - 1.21.8
+      - 1.21.9
+      - "1.8"
+      - 1.8.1
+      - 1.8.2
+      - 1.8.3
+      - 1.8.4
+      - 1.8.5
+      - 1.8.6
+      - 1.8.7
+      - 1.8.8
+      - 1.8.9
+      - "1.9"
+      - 1.9.1
+      - 1.9.2
+      - 1.9.3
+      - 1.9.4
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
+      - "26.3"
   - name: Dynmap
     source: github
     version: v26.3.6-ce
@@ -465,10 +592,10 @@ plugins:
       - 1.21.10
   - name: RoseStacker
     source: github
-    version: v26.4.1
+    version: v26.3.6
     filename: RoseStacker.jar
-    url: https://api.github.com/repos/misdocumeno/RoseStacker/releases/tags/v26.4.1
-    sha256: 75e32103b28565ad887c7662d957cf13906e47d8854ec0f48f3945825da93a4f
+    url: https://api.github.com/repos/misdocumeno/RoseStacker/releases/tags/v26.3.6
+    sha256: 17feb9e5910a5561451f12d194f3a6dce31721de7da2122e8fa0d15c1a40a5c4
   - name: SimpleScore
     source: modrinth
     version: 4.3.1
@@ -843,11 +970,87 @@ plugins:
     url: https://avocado.api.spiget.org/v2/resources/64624/versions/440120/download/proxy
     sha256: 5364902bba8167f8e3fb4a2cec4061271fc2d5e12052efb8849c77cad3d63e27
   - name: BKCommonLib
-    source: jenkins
-    version: "2116"
-    filename: BKCommonLib-2.0.7-SNAPSHOT-2116.jar
-    url: https://ci.mg-dev.eu/job/BKCommonLib/2116/artifact/build/BKCommonLib-2.0.7-SNAPSHOT-2116.jar
-    sha256: b1b9a996ebc86c7d59792221731e0cfdb74ab725220a7ce91df766bdf5a712ec
+    source: modrinth
+    version: 2.0.6
+    filename: BKCommonLib-2.0.6-2110.jar
+    url: https://cdn.modrinth.com/data/rTg6ckWb/versions/lpunhIFN/BKCommonLib-2.0.6-2110.jar
+    sha512: 873ae3f31e2944667b11639663235d2ae921c16f1a03096aa7402345a0a10b6615cc7d6490527961c423dee9224d0206cd3c3231e291aa33d6df190204165748
+    minecraft:
+      - 1.13.2
+      - 1.13.1
+      - "1.13"
+      - 1.12.2
+      - 1.12.1
+      - "1.12"
+      - 1.11.2
+      - 1.11.1
+      - "1.11"
+      - 1.10.2
+      - 1.10.1
+      - "1.10"
+      - 1.9.4
+      - 1.9.3
+      - 1.9.2
+      - 1.9.1
+      - "1.9"
+      - 1.8.9
+      - 1.8.8
+      - 1.8.7
+      - 1.8.6
+      - 1.8.5
+      - 1.8.4
+      - 1.8.3
+      - 1.8.2
+      - 1.8.1
+      - "1.8"
+      - "1.14"
+      - "26.3"
+      - "26.2"
+      - 26.1.2
+      - 26.1.1
+      - "26.1"
+      - 1.21.11
+      - 1.21.10
+      - 1.21.9
+      - 1.21.8
+      - 1.21.7
+      - 1.21.6
+      - 1.21.5
+      - 1.21.4
+      - 1.21.3
+      - 1.21.2
+      - 1.21.1
+      - "1.21"
+      - 1.20.6
+      - 1.20.5
+      - 1.20.4
+      - 1.20.3
+      - 1.20.2
+      - 1.20.1
+      - "1.20"
+      - 1.19.4
+      - 1.19.3
+      - 1.19.2
+      - 1.19.1
+      - "1.19"
+      - 1.18.2
+      - 1.18.1
+      - "1.18"
+      - 1.17.1
+      - "1.17"
+      - 1.16.5
+      - 1.16.4
+      - 1.16.3
+      - 1.16.2
+      - 1.16.1
+      - "1.16"
+      - 1.15.2
+      - 1.15.1
+      - "1.15"
+      - 1.14.4
+      - 1.14.3
+      - 1.14.2
+      - 1.14.1
   - name: LightCleaner
     source: spiget
     version: "643429"
@@ -1025,10 +1228,10 @@ plugins:
     sha256: befd0bdf871717efe95456669d2ac73d7c4aa2f28f165db7d9cd8ac772ff03f7
   - name: Slimefun
     source: github
-    version: vRC-37-misplease.3
+    version: vRC-37-misplease.1
     filename: Slimefun.jar
-    url: https://api.github.com/repos/misdocumeno/Slimefun4/releases/tags/vRC-37-misplease.3
-    sha256: 1a2f1158fa20b1804acabf14d57ab71db17c7f60dc0f82df2dba468db282616a
+    url: https://api.github.com/repos/misdocumeno/Slimefun4/releases/tags/vRC-37-misplease.1
+    sha256: 2acc328d61ba628dea11c696e5437794e2c706f2dbffcd1d10d4485df7026f8a
   - name: QuickShop
     source: github
     version: v5.1.2.5-misplease.1
@@ -1269,7 +1472,7 @@ plugins:
       - "26.3"
   - name: Floodgate
     source: geysermc
-    version: 2.2.5-b143
+    version: 2.2.5-b141
     filename: floodgate-spigot.jar
-    url: https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot
-    sha256: 139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1
+    url: https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/spigot
+    sha256: 21570aff9ce17d6983928e8552777760e1ede5050026b04c686b0ae112e6fd7e

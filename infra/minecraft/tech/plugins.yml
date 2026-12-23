@@ -17,12 +17,9 @@ plugins:
     source: github
     repo: EssentialsX/Essentials
     jar: /^EssentialsX-[0-9]/
-  # 26.4 support comes from upstream PR #3761; see the fork release notes. Switch back to modrinth on the official release.
   - name: FastAsyncWorldEdit
-    source: github
-    repo: misdocumeno/FastAsyncWorldEdit
-    version: 2.16.4-26.4-pr3761.1
-    jar: FastAsyncWorldEdit-Paper-2.16.4-SNAPSHOT.jar
+    source: modrinth
+    slug: fastasyncworldedit
   - name: LuckPerms
     source: modrinth
     slug: luckperms

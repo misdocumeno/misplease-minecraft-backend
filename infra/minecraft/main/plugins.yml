@@ -18,12 +18,9 @@ plugins:
   - name: AdvancedRegionMarket
     source: github
     repo: alex9849/advanced-region-market
-  # Fork of Gypopo/AutoSellChests: accept Paper/Purpur 26.4 markers as Spigot-compatible.
   - name: AutoSellChests
-    source: github
-    repo: misdocumeno/AutoSellChests
-    version: v3.1.1-misplease.1
-    jar: /^AutoSellChests/
+    source: hangar
+    project: GPPlugins/AutoSellChests
   - name: Chunky
     source: modrinth
     slug: chunky
@@ -65,30 +62,22 @@ plugins:
   - name: VoxelSniper
     source: modrinth
     slug: fastasyncvoxelsniper
-  # 26.4 support comes from upstream PR #3761; see the fork release notes. Switch back to modrinth on the official release.
   - name: FastAsyncWorldEdit
-    source: github
-    repo: misdocumeno/FastAsyncWorldEdit
-    version: 2.16.4-26.4-pr3761.1
-    jar: FastAsyncWorldEdit-Paper-2.16.4-SNAPSHOT.jar
-  # Stable builds stop at 26.3; pin the 26.4 dev build until a stable 26.4 release exists.
+    source: modrinth
+    slug: fastasyncworldedit
   - name: SuperiorSkyblock2
     source: jenkins
     server: https://hub.bg-software.com
-    job: SuperiorSkyblock2 - Dev Builds
-    build: "1000"
+    job: SuperiorSkyblock2 - Stable Builds
     jar: /^SuperiorSkyblock2-[0-9]/
   - name: PlotSquared
     source: git
     repo: https://github.com/IntellectualSites/PlotSquared.git
     jar: /^plotsquared-bukkit-/
     java: "25"
-  # Upstream 26.4 fix is on main but not released yet; rebuild from upstream CI until Modrinth ships 2.10.3+.
   - name: DecentHolograms
-    source: github
-    repo: misdocumeno/DecentHolograms
-    version: v2.10.3-26.4-f7823d6.1
-    jar: /^DecentHolograms/
+    source: modrinth
+    slug: decentholograms
   # Temporary until Modrinth paper/spigot ships past 3.7-beta-8 (and/or with 26.x).
   # - name: Dynmap
   #   source: modrinth
@@ -116,11 +105,11 @@ plugins:
   # - name: RoseStacker
   #   source: modrinth
   #   slug: rosestacker
-  # Fork of Rosewood-Development/RoseStacker with a Paper 26.4 NMS adapter.
+  # Fork of Rosewood-Development/RoseStacker, NMS trimmed to v26_3_R1 only.
   - name: RoseStacker
     source: github
     repo: misdocumeno/RoseStacker
-    version: v26.4.1
+    version: v26.3.6
     jar: /^RoseStacker/
   - name: SimpleScore
     source: modrinth
@@ -192,13 +181,9 @@ plugins:
     source: spiget
     id: "64624"
   # LightCleaner hard-requires BKCommonLib at enable time.
-  # Modrinth builds lag behind 26.4; pin the CI snapshot (build number = immutable artifact).
   - name: BKCommonLib
-    source: jenkins
-    server: https://ci.mg-dev.eu
-    job: BKCommonLib
-    build: "2116"
-    jar: /^BKCommonLib/
+    source: modrinth
+    slug: bkcommonlib
   - name: LightCleaner
     source: spiget
     id: "42469"
@@ -277,7 +262,7 @@ plugins:
   - name: Slimefun
     source: github
     repo: misdocumeno/Slimefun4
-    version: vRC-37-misplease.3
+    version: vRC-37-misplease.1
     jar: /^Slimefun\.jar$/
   # Release also ships a thin *-SNAPSHOT.jar without deps; pin the shaded QuickShop.jar.
   - name: QuickShop

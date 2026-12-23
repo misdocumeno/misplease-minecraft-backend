@@ -27,11 +27,26 @@ plugins:
     url: https://api.github.com/repos/EssentialsX/Essentials/releases/tags/2.22.0
     sha256: bda4685105977fca2e209820a9f0ad24275bd103390a03236f38e59bfdac58e6
   - name: FastAsyncWorldEdit
-    source: github
-    version: 2.16.4-26.4-pr3761.1
-    filename: FastAsyncWorldEdit-Paper-2.16.4-SNAPSHOT.jar
-    url: https://api.github.com/repos/misdocumeno/FastAsyncWorldEdit/releases/tags/2.16.4-26.4-pr3761.1
-    sha256: 72524a4b7dfe55968766a703ef1eb09f0a38bd5ec0b1eb8282e14c12fcdb9339
+    source: modrinth
+    version: 2.16.3
+    filename: FastAsyncWorldEdit-Paper-2.16.3.jar
+    url: https://cdn.modrinth.com/data/z4HZZnLr/versions/lmHhJ4ZF/FastAsyncWorldEdit-Paper-2.16.3.jar
+    sha512: bb133e5cf1ecac8c6044d35e349e8d6536179b2f53c6bc4193df5643f1a1bcfc98e35226f5c718a753b89ad01f9bed1e3e2a3f903ed4fb34c39f9b1232f3bdde
+    minecraft:
+      - 1.21.1
+      - 1.21.4
+      - 1.21.5
+      - 1.21.6
+      - 1.21.7
+      - 1.21.8
+      - 1.21.9
+      - 1.21.10
+      - 1.21.11
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
+      - "26.3"
   - name: LuckPerms
     source: modrinth
     version: v5.5.71-bukkit
@@ -368,10 +383,10 @@ plugins:
     sha256: 2a53bbf669a59462ee0fabd61ef378948457cb6cae7728d243c4c70a3923cf08
   - name: Floodgate
     source: geysermc
-    version: 2.2.5-b143
+    version: 2.2.5-b141
     filename: floodgate-spigot.jar
-    url: https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot
-    sha256: 139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1
+    url: https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/spigot
+    sha256: 21570aff9ce17d6983928e8552777760e1ede5050026b04c686b0ae112e6fd7e
   - name: EntityWatch
     source: github
     version: v0.1.1
