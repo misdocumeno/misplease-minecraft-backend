@@ -1,0 +1,25 @@
+name: recovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Inspect VM host state
+        run: |
+          set -u
+          echo "== identity =="
+          id || true
+          hostname || true
+          echo "== load/mem/disk =="
+          cat /proc/loadavg || true
+          free -m || true
+          df -h / /home 2>/dev/null || true
+          echo "== process counts by user =="
+          ps -eo user= | sort | uniq -c | sort -nr | head -20 || true
+          echo "== top processes =="
+          ps -eo user,pid,ppid,stat,comm --sort=-pid | head -80 || true
+          echo "== docker =="
+          docker ps --format '{{.Names}} {{.Status}}' | head -40 || true
