@@ -4,6 +4,21 @@
 is the **resolved** set (exact file, URL, hash) that the image build bakes into a
 server. Only the lock is consumed by CI/prod.
 
+## CLI
+
+```bash
+cd tools/plugin-lock
+node --experimental-strip-types src/cli.ts --help
+```
+
+- `update --desired <plugins.yml> --lock <plugins-lock.yml> [--only <name> ...] [--minecraft <version>]`
+  resolves desired entries and writes the lock. `--only` refreshes just those
+  entries (plugins or the server entry, e.g. `velocity`) and preserves the rest;
+  `--minecraft` caps selection to jars that still support that server version.
+- `download --lock <plugins-lock.yml> --out <dir> [--server-out <dir>]` fetches
+  every pinned artifact.
+- `-h`/`--help` prints the full reference (options, desired fields, sources).
+
 ## Adding a plugin
 
 1. Add the entry to the right `plugins.yml`:

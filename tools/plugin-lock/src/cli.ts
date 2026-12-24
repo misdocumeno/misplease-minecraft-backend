@@ -6,31 +6,84 @@ import { downloadArtifact } from "./download.ts"
 import type { DesiredPlugin, LockFile, LockedArtifact } from "./model.ts"
 import { compatibilityLine, lockArtifact } from "./resolve.ts"
 
-const { positionals, values } = parseArgs({
-  args: process.argv.slice(2),
-  options: {
-    desired: { type: "string" },
-    lock: { type: "string" },
-    out: { type: "string" },
-    "server-out": { type: "string" },
-    only: { type: "string", multiple: true },
-    minecraft: { type: "string" },
-  },
-  allowPositionals: true,
-})
+function parseCli() {
+  try {
+    return parseArgs({
+      args: process.argv.slice(2),
+      options: {
+        desired: { type: "string" },
+        lock: { type: "string" },
+        out: { type: "string" },
+        "server-out": { type: "string" },
+        only: { type: "string", multiple: true },
+        minecraft: { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+      allowPositionals: true,
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`plugin-lock: ${message}`)
+    usage(2)
+  }
+}
+const { positionals, values } = parseCli()
 
 /** Sources that expose per-jar game versions so --minecraft can cap selection. */
 const MINECRAFT_CEILING_SOURCES = new Set(["modrinth", "hangar", "papermc", "purpur"])
 
-function usage(): never {
-  console.error(`plugin-lock update --desired desired.yml --lock lock.yml [--only name ...] [--minecraft <serverVer>]
-plugin-lock download --lock lock.yml --out directory [--server-out directory]
+function usage(exitCode: 0 | 2 = 2): never {
+  const print = exitCode === 0 ? console.log : console.error
+  print(`plugin-lock — resolve desired plugins.yml files into pinned plugins-lock.yml files
 
---only resolves and rewrites just those plugin/server names; the rest of the lock is kept.
---minecraft <serverVer> requires --only. Cap: newest jar whose declared game versions include
-something ≤ that server version (e.g. server 1.21 → keep a 1.20-only plugin; skip a 26.3-only
-build). Supported sources: modrinth, hangar, papermc, purpur.`)
-  process.exit(2)
+Usage:
+  plugin-lock update --desired <plugins.yml> --lock <plugins-lock.yml>
+                     [--only <name> ...] [--minecraft <serverVersion>]
+  plugin-lock download --lock <plugins-lock.yml> --out <dir> [--server-out <dir>]
+  plugin-lock --help
+
+Commands:
+  update      Resolve desired entries to exact version + URL + hash and write the lock.
+              Without --only, re-resolves entries whose desired pin changed or is absent
+              and reuses unchanged pins. With --only, re-resolves just those names (plugin
+              or server entry, e.g. velocity) and keeps every other lock row untouched.
+              Pass --only once per name to update several.
+  download    Download every pinned artifact into --out (the server jar into --server-out,
+              or --out if omitted).
+
+Options:
+  --desired <path>    Desired plugins.yml to read (update).
+  --lock <path>       Lock file to read/write (update, download).
+  --out <dir>         Destination directory for plugin jars (download).
+  --server-out <dir>  Destination directory for the server jar (download; default --out).
+  --only <name>       Limit update to this entry; repeat for several names.
+  --minecraft <ver>   Requires --only. Pick the newest jar whose declared game versions
+                      include something <= <ver> (modrinth, hangar, papermc, purpur).
+  -h, --help          Show this help and exit.
+
+Desired file:
+  Top-level server: and plugins: entries. Every entry needs name and source.
+  Common fields: version, build, channel, jar (exact filename or /regex/), asset.
+  Source fields: modrinth (id/slug, loaders), github (repo, version/tag), hangar (id),
+  spiget (numeric id), papermc/purpur (version, build), git (repo, commit, jar, java,
+  builder, task), jenkins (server, id, build, jar), geysermc (id, asset, version).
+  Sources: modrinth, github, hangar, spiget, papermc, purpur, git, jenkins, geysermc.
+  Omitting version takes the newest release (stable) build; set channel: beta/alpha
+  explicitly to opt in. Lock rows always carry an exact version + hash; git sources
+  pin the exact commit instead of a content hash.
+
+Environment:
+  GITHUB_TOKEN   Optional. Raises GitHub API limits and enables private repos.
+
+Examples:
+  cd tools/plugin-lock
+  node --experimental-strip-types src/cli.ts update \\
+    --desired ../../infra/velocity/plugins.yml \\
+    --lock ../../infra/velocity/plugins-lock.yml --only LimboAPI
+  node --experimental-strip-types src/cli.ts download \\
+    --lock ../../infra/minecraft/main/plugins-lock.yml \\
+    --out .materialize/main/jars --server-out .materialize/main/server`)
+  process.exit(exitCode)
 }
 
 async function settle(entries: DesiredPlugin[]): Promise<{ locked: LockedArtifact[]; skipped: string[]; errors: string[] }> {
@@ -278,6 +331,7 @@ async function download(lockPath: string, outDir: string, serverOut?: string): P
   return errors.length === 0 ? 0 : 1
 }
 
+if (values.help) usage(0)
 const command = positionals[0]
 if (command === "update") {
   if (!values.desired || !values.lock) usage()
