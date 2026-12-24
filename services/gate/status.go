@@ -2,11 +2,44 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"strconv"
+	"strings"
 )
 
-// Highest protocol the proxy accepts (Velocity 4.4.1: 26.4.1 = 779). Bump
-// alongside Velocity upgrades so new clients do not see a mismatch asleep.
+// Fallback when the tracked status config is missing or malformed. The live
+// value lives in infra/gate/status.toml (mounted at /config/gate-status.toml).
 const defaultStatusMaxProtocol int32 = 779
+
+// parseStatusMaxProtocol reads the subset of status.toml the gate needs.
+func parseStatusMaxProtocol(data []byte) (int32, bool) {
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok || strings.TrimSpace(key) != "max-protocol" {
+			continue
+		}
+		n, err := strconv.Atoi(strings.TrimSpace(value))
+		if err == nil && n > 0 {
+			return int32(n), true
+		}
+	}
+	return 0, false
+}
+
+func loadStatusMaxProtocol(path string) int32 {
+	if path != "" {
+		if data, err := os.ReadFile(path); err == nil {
+			if n, ok := parseStatusMaxProtocol(data); ok {
+				return n
+			}
+		}
+	}
+	return defaultStatusMaxProtocol
+}
 
 // clientProtocolFor mirrors Velocity's local ping: it echoes the client's
 // protocol when it is a known/supported one and falls back to the maximum

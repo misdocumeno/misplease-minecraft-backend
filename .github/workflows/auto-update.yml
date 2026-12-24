@@ -1,0 +1,69 @@
+# Daily stable-only bump of Velocity, ViaVersion/ViaBackwards and the gate cap.
+# See tools/auto-update/update.py. Commits to main only when something changed;
+# the push uses PLUGIN_GITHUB_TOKEN so images (build + smoke) and deploy trigger
+# like any normal commit. A red smoke leaves prod on the previous SHA.
+#
+# GitHub-hosted only: never on the self-hosted runner (it has docker.sock).
+name: auto-update
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tools/plugin-lock/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install plugin-lock
+        working-directory: tools/plugin-lock
+        run: npm ci --omit=dev --ignore-scripts
+
+      - name: Resolve latest stable versions
+        id: update
+        env:
+          GITHUB_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+        run: python tools/auto-update/update.py
+
+      - name: Commit and push if changed
+        env:
+          SUMMARY: ${{ steps.update.outputs.summary }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "no changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add infra/velocity/plugins.yml infra/velocity/plugins-lock.yml \
+            infra/minecraft/main/plugins-lock.yml infra/minecraft/tech/plugins-lock.yml \
+            infra/gate/status.toml
+          if git diff --cached --quiet; then
+            echo "no staged changes"
+            exit 0
+          fi
+          title="chore(auto-update)"
+          if [ -n "${SUMMARY:-}" ]; then
+            title="${title}: ${SUMMARY}"
+          fi
+          git commit -m "$title"
+          git pull --rebase origin main
+          git push

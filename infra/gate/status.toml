@@ -1,0 +1,5 @@
+# Highest Java client protocol the proxy accepts. The gate serves this as
+# status.version.protocol for unknown/too-new clients while Velocity sleeps
+# (known clients get their own protocol echoed). Bump alongside Velocity /
+# ViaBackwards updates; tools/auto-update/update.py maintains it too.
+max-protocol = 779

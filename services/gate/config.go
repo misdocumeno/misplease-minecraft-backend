@@ -27,6 +27,7 @@ type Config struct {
 	PongCacheKey       string
 	VelocityToml       string
 	MaintenanceKey     string
+	StatusProtocolFile string
 	StatusMaxProtocol  int32
 	MetricsAddr        string
 	StatusHost         string
@@ -69,6 +70,7 @@ func envInt(key string, def int) int {
 }
 
 func loadConfig() Config {
+	statusProtocolFile := env("GATE_STATUS_PROTOCOL_FILE", "/config/gate-status.toml")
 	return Config{
 		ListenTCP:          env("GATE_LISTEN_TCP", ":25565"),
 		ListenBedrockTCP:   env("GATE_LISTEN_BEDROCK_TCP", ":19132"),
@@ -89,7 +91,8 @@ func loadConfig() Config {
 		PongCacheKey:       env("GATE_PONG_CACHE_KEY", "misplease:proxy:raknet:status"),
 		VelocityToml:       env("GATE_VELOCITY_TOML", "/config/velocity.toml"),
 		MaintenanceKey:     env("GATE_MAINTENANCE_KEY", "misplease:maintenance"),
-		StatusMaxProtocol:  int32(envInt("GATE_STATUS_MAX_PROTOCOL", int(defaultStatusMaxProtocol))),
+		StatusProtocolFile: statusProtocolFile,
+		StatusMaxProtocol:  loadStatusMaxProtocol(statusProtocolFile),
 		MetricsAddr:        env("GATE_METRICS_ADDR", ":9101"),
 		StatusHost:         env("GATE_STATUS_HOST", "localhost"),
 		StatusPort:         uint16(envInt("GATE_STATUS_PORT", 25565)),
