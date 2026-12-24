@@ -30,6 +30,9 @@ services:
     mem_limit: 128m
     environment:
       - REDIS_URL=redis://default:${REDIS_PASSWORD}@redis:6379/0
+    volumes:
+      # Read-only MOTD/show-max-players source for status pings while Velocity sleeps.
+      - ./infra/velocity/config/velocity.toml:/config/velocity.toml:ro
     ports:
       - 25565:25565
       # Geyser 2.12 is NetherNet by default: TCP signaling + UDP play on 19132.

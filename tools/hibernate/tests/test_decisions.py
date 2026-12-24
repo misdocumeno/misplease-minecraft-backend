@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from decisions import (  # noqa: E402
     freeze_blocker,
+    maintenance_enabled,
     presence_age_seconds,
     redis_endpoint,
     server_is_empty,
@@ -68,6 +69,14 @@ class FreezeBlockerTest(unittest.TestCase):
             ),
             "deploy pending",
         )
+
+
+class MaintenanceEnabledTest(unittest.TestCase):
+    def test_bare_and_json_forms(self):
+        for raw in ("1", "true", "ON", '{"enabled":true}', '{"enabled": true, "message":"x"}'):
+            self.assertTrue(maintenance_enabled(raw), raw)
+        for raw in (None, "", "0", "false", "off", '{"enabled":false}', "garbage"):
+            self.assertFalse(maintenance_enabled(raw), raw)
 
 
 class ReclaimTest(unittest.TestCase):

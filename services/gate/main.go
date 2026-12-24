@@ -70,11 +70,18 @@ func main() {
 
 	tracker := NewStateTracker(hib)
 	waker := NewWaker(cfg, hib, metrics, logger)
-	gate := NewGate(cfg, logger, metrics, hib, tracker, cache, waker)
+	var maint *MaintenanceWatcher
+	if redis != nil {
+		maint = NewMaintenanceWatcher(redis, cfg.MaintenanceKey)
+	} else {
+		maint = NewMaintenanceWatcher(nil, cfg.MaintenanceKey)
+	}
+	gate := NewGate(cfg, logger, metrics, hib, tracker, cache, waker, maint)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go tracker.Run(ctx)
+	go maint.Run(ctx)
 
 	// Keep the cached status fresh while the proxy is awake.
 	go func() {

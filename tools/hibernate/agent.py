@@ -46,6 +46,7 @@ from pathlib import Path
 # and for `python tools/hibernate/agent.py` from the repo root.
 from decisions import (  # noqa: E402
     freeze_blocker,
+    maintenance_enabled,
     presence_age_seconds,
     redis_endpoint,
     server_is_empty,
@@ -286,8 +287,7 @@ def deploy_pending() -> bool:
 
 
 def maintenance_on() -> bool:
-    value = redis("GET", MAINTENANCE_KEY)
-    return value in ("1", "true", "on", "ON")
+    return maintenance_enabled(redis("GET", MAINTENANCE_KEY))
 
 
 def backup_running() -> bool:

@@ -13,8 +13,28 @@ finishes an interrupted ladder. `tick_due()` makes that rule explicit.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from urllib.parse import unquote, urlsplit
+
+_MAINTENANCE_ENABLED = re.compile(r'"enabled"\s*:\s*(true|false)', re.IGNORECASE)
+
+
+def maintenance_enabled(raw: str | None) -> bool:
+    """Whether the Redis maintenance flag is on.
+
+    Accepts the bare forms (`1`/`true`/`on`) and the JSON value the deployer
+    writes (`{"enabled":true,...}`), matching VelocityMaintenancePlugin.
+    """
+    if not raw or not raw.strip():
+        return False
+    value = raw.strip().lower()
+    if value in ("1", "true", "on"):
+        return True
+    if value in ("0", "false", "off"):
+        return False
+    match = _MAINTENANCE_ENABLED.search(raw)
+    return bool(match and match.group(1).lower() == "true")
 
 
 def redis_endpoint(url: str) -> tuple[str, int, str, str | None]:

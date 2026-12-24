@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation(libs.lettuce.core)
+    testImplementation(kotlin("test"))
 }
 
 tasks.shadowJar {

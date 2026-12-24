@@ -25,6 +25,9 @@ type Config struct {
 	StatusMaxAge       time.Duration
 	StatusCacheKey     string
 	PongCacheKey       string
+	VelocityToml       string
+	MaintenanceKey     string
+	StatusMaxProtocol  int32
 	MetricsAddr        string
 	StatusHost         string
 	StatusPort         uint16
@@ -84,6 +87,9 @@ func loadConfig() Config {
 		StatusMaxAge:       envDuration("GATE_STATUS_MAX_AGE", 24*time.Hour),
 		StatusCacheKey:     env("GATE_STATUS_CACHE_KEY", "misplease:proxy:status"),
 		PongCacheKey:       env("GATE_PONG_CACHE_KEY", "misplease:proxy:raknet:status"),
+		VelocityToml:       env("GATE_VELOCITY_TOML", "/config/velocity.toml"),
+		MaintenanceKey:     env("GATE_MAINTENANCE_KEY", "misplease:maintenance"),
+		StatusMaxProtocol:  int32(envInt("GATE_STATUS_MAX_PROTOCOL", int(defaultStatusMaxProtocol))),
 		MetricsAddr:        env("GATE_METRICS_ADDR", ":9101"),
 		StatusHost:         env("GATE_STATUS_HOST", "localhost"),
 		StatusPort:         uint16(envInt("GATE_STATUS_PORT", 25565)),

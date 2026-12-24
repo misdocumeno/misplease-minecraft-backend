@@ -4,9 +4,16 @@ Always-on front door for Velocity. It answers server-list pings itself (Java TCP
 and Bedrock/RakNet UDP) while the proxy is frozen, and wakes/holds real
 connections before splicing them to Velocity.
 
-- Java: `25565/tcp` -> `velocity:25577`. Status pings are terminated by the gate
-  from the cached `misplease:proxy:status` blob (online patched to 0 while
-  asleep). Logins (next-state 2/3) refresh the hibernate state, request
+- Java: `25565/tcp` -> `velocity:25577`. While the proxy is awake, status
+  pings are fetched live from Velocity with the client's own handshake, so
+  Velocity echoes the matching protocol and renders the MOTD/maintenance
+  itself. While asleep, the gate builds the status from `velocity.toml`
+  (`motd`, `show-max-players`; mounted at `/config/velocity.toml:ro`), the
+  `misplease:maintenance` flag and the client's protocol (capped at
+  `GATE_STATUS_MAX_PROTOCOL`); only stable extras (version name, favicon,
+  modinfo) come from the cached `misplease:proxy:status` blob. Logins
+  (next-state 2/3) are denied at the gate while maintenance is on without
+  waking anything; otherwise they refresh the hibernate state, request
   `misplease:hibernate:wake:velocity` if needed, wait for a real status
   handshake, then splice. A wake timeout sends a Spanish login disconnect.
 - Bedrock: `19132/tcp` + `19132/udp` -> `velocity:19132`. Geyser 2.12+ defaults

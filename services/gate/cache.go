@@ -114,6 +114,24 @@ func (c *StatusCache) Response(patched bool) ([]byte, bool) {
 	return out, true
 }
 
+// Base returns the raw cached status (used only for stable extras: version
+// name, favicon, modinfo). It never serves MOTD/players/version.protocol:
+// those are built from velocity.toml, the maintenance flag and the client.
+func (c *StatusCache) Base() ([]byte, bool) {
+	c.mu.RLock()
+	raw := append([]byte(nil), c.status...)
+	maxAge := c.maxAge
+	saved := c.savedAt
+	c.mu.RUnlock()
+	if len(raw) == 0 {
+		return nil, false
+	}
+	if maxAge > 0 && time.Since(saved) > maxAge {
+		return nil, false
+	}
+	return raw, true
+}
+
 func (c *StatusCache) Meta() (StatusMeta, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

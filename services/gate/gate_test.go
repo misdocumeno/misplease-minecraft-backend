@@ -151,16 +151,20 @@ func newTestGate(t *testing.T, cfg Config, hib HibernateAPI, cache *StatusCache)
 	tracker.Refresh(context.Background())
 	logger := log.New(io.Discard, "", 0)
 	waker := NewWaker(cfg, hib, metrics, logger)
-	gate := NewGate(cfg, logger, metrics, hib, tracker, cache, waker)
+	gate := NewGate(cfg, logger, metrics, hib, tracker, cache, waker, nil)
 	return gate, tracker
 }
 
 func TestStatusAsleepDoesNotWake(t *testing.T) {
 	hib := &fakeHibernate{asleep: true}
 	cfg := testConfig("127.0.0.1:1")
+	tomlPath := writeTempToml(t, `motd = "Real MOTD"`+"\n"+`show-max-players = 20`+"\n")
+	cfg.VelocityToml = tomlPath
 	fallback := fallbackStatus("MisPlease", "1.21+", 20)
 	cache := NewStatusCache(nil, "", time.Hour, fallback)
-	_ = cache.Store(context.Background(), []byte(`{"version":{"name":"1.21+"},"players":{"max":20,"online":5,"sample":[{"name":"X"}]},"description":{"text":"Real MOTD"}}`), StatusMeta{Host: "localhost", Port: 25565, Protocol: 767})
+	// The cached blob is stale for protocol/MOTD (from another client): only its
+	// stable extras (version name) may leak into the response.
+	_ = cache.Store(context.Background(), []byte(`{"version":{"name":"Velocity 1.7.2-26.3","protocol":777},"players":{"max":20,"online":5,"sample":[{"name":"X"}]},"description":{"text":"Old cached"}}`), StatusMeta{Host: "localhost", Port: 25565, Protocol: 777})
 	gate, tracker := newTestGate(t, cfg, hib, cache)
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -195,6 +199,12 @@ func TestStatusAsleepDoesNotWake(t *testing.T) {
 	}
 	if !strings.Contains(text, "Real MOTD") || !strings.Contains(text, `"online":0`) || !strings.Contains(text, `"sample":[]`) {
 		t.Fatalf("unexpected status %s", text)
+	}
+	if !strings.Contains(text, `"protocol":767`) || !strings.Contains(text, "Velocity 1.7.2-26.3") {
+		t.Fatalf("status did not echo client protocol / keep version name: %s", text)
+	}
+	if strings.Contains(text, "Old cached") {
+		t.Fatalf("stale cached MOTD was served: %s", text)
 	}
 	// The ping nonce is echoed as pong.
 	var nonce [8]byte

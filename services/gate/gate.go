@@ -22,10 +22,27 @@ type Gate struct {
 	tracker *StateTracker
 	cache   *StatusCache
 	waker   *Waker
+	motd    *MotdSource
+	maint   *MaintenanceWatcher
 }
 
-func NewGate(cfg Config, logger *log.Logger, metrics *Metrics, hib HibernateAPI, tracker *StateTracker, cache *StatusCache, waker *Waker) *Gate {
-	return &Gate{cfg: cfg, logger: logger, metrics: metrics, hib: hib, tracker: tracker, cache: cache, waker: waker}
+func NewGate(cfg Config, logger *log.Logger, metrics *Metrics, hib HibernateAPI, tracker *StateTracker, cache *StatusCache, waker *Waker, maint *MaintenanceWatcher) *Gate {
+	return &Gate{
+		cfg: cfg, logger: logger, metrics: metrics, hib: hib, tracker: tracker,
+		cache: cache, waker: waker,
+		motd:  NewMotdSource(cfg.VelocityToml, cfg.FallbackMOTD, cfg.FallbackMax),
+		maint: maint,
+	}
+}
+
+func (g *Gate) asleepStatus(clientProtocol int32) []byte {
+	base, ok := g.cache.Base()
+	if ok {
+		g.metrics.cacheHits.Add(1)
+	} else {
+		g.metrics.cacheMisses.Add(1)
+	}
+	return buildAsleepStatus(g.cfg, clientProtocol, base, g.motd.Current(), g.maint.State())
 }
 
 // fetchStatusRaw asks Velocity for its status with a normal status handshake.
@@ -200,14 +217,10 @@ func (g *Gate) handleStatus(conn net.Conn, hs Handshake) {
 
 	var status []byte
 	if g.tracker.Asleep() {
-		var ok bool
-		status, ok = g.cache.Response(true)
-		if ok {
-			g.metrics.cacheHits.Add(1)
-		} else {
-			g.metrics.cacheMisses.Add(1)
-		}
+		status = g.asleepStatus(hs.Protocol)
 	} else {
+		// Awake: let Velocity answer the client's exact handshake (it echoes the
+		// client's protocol, renders the MOTD and applies maintenance itself).
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		live, err := fetchStatusRaw(ctx, g.cfg.UpstreamTCP, hs, 2500*time.Millisecond)
 		cancel()
@@ -219,13 +232,7 @@ func (g *Gate) handleStatus(conn net.Conn, hs Handshake) {
 			}
 			status = live
 		} else {
-			var ok bool
-			status, ok = g.cache.Response(false)
-			if ok {
-				g.metrics.cacheHits.Add(1)
-			} else {
-				g.metrics.cacheMisses.Add(1)
-			}
+			status = g.asleepStatus(hs.Protocol)
 		}
 	}
 
@@ -243,6 +250,18 @@ func (g *Gate) handleStatus(conn net.Conn, hs Handshake) {
 }
 
 func (g *Gate) handleLogin(conn net.Conn, rawHandshake []byte, hs Handshake) {
+	if g.maint != nil {
+		maintCtx, maintCancel := context.WithTimeout(context.Background(), 800*time.Millisecond)
+		st := g.maint.Refresh(maintCtx)
+		maintCancel()
+		if st.Enabled {
+			// Deny before waking anything: maintenance works even with Velocity
+			// asleep, and a denied join never loads the proxy/backends.
+			_, _ = conn.Write(loginDisconnectPacket(legacyAmpersandComponent(st.Message)))
+			return
+		}
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	asleep := g.tracker.Refresh(ctx)
 	cancel()

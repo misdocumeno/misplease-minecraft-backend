@@ -71,12 +71,14 @@ class VelocityMaintenancePlugin @Inject constructor(
         )
     }
 
-    /** Only swaps the first-line center title; keeps the rest of the MOTD. */
+    /** Swaps the first-line center title; the source MOTD stays velocity.toml. */
     @Subscribe
     fun onPing(event: ProxyPingEvent) {
         if (!enabled.get()) return
+        val current = event.ping.descriptionComponent ?: return
+        val next = MaintenanceMotd.apply(miniMessage.serialize(current))
         val builder = event.ping.asBuilder()
-        builder.description(miniMessage.deserialize(MOTD_WITH_MAINTENANCE))
+        builder.description(miniMessage.deserialize(next))
         event.ping = builder.build()
     }
 
@@ -115,18 +117,6 @@ class VelocityMaintenancePlugin @Inject constructor(
         const val REDIS_KEY = "misplease:maintenance"
         private const val DEFAULT_MESSAGE =
             "&cServidor en mantenimiento. Probá de nuevo en unos minutos."
-
-        // Centering is per line: the name uses 10+9+10, the longer maintenance label 4+18+5.
-        private const val MOTD_LINE2 =
-            "<dark_purple><bold>|</bold></dark_purple>  <blue>Survival</blue>  <dark_purple><bold>|</bold></dark_purple>       <blue>misplease.com</blue>         <dark_purple><bold>|</bold></dark_purple>    <blue>1.20+</blue>   <dark_purple><bold>|</bold></dark_purple>"
-        private const val MOTD_PREFIX =
-            "<blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue>"
-        private const val MOTD_SUFFIX =
-            "<blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue><dark_purple><bold>x</bold></dark_purple><blue>-</blue>"
-        private const val MOTD_WITH_NAME =
-            "$MOTD_PREFIX          <dark_purple><bold>MisPlease</bold></dark_purple>          $MOTD_SUFFIX<newline>$MOTD_LINE2"
-        private const val MOTD_WITH_MAINTENANCE =
-            "$MOTD_PREFIX    <dark_purple><bold>(en mantenimiento)</bold></dark_purple>     $MOTD_SUFFIX<newline>$MOTD_LINE2"
 
         fun parseEnabled(raw: String?): Boolean {
             if (raw.isNullOrBlank()) return false
