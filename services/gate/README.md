@@ -10,7 +10,8 @@ connections before splicing them to Velocity.
   itself. While asleep, the gate builds the status from `velocity.toml`
   (`motd`, `show-max-players`; mounted at `/config/velocity.toml:ro`), the
   `misplease:maintenance` flag and the client's protocol (capped at
-  `GATE_STATUS_MAX_PROTOCOL`); only stable extras (version name, favicon,
+  `GATE_STATUS_MAX_PROTOCOL`, default 779 for Velocity 4.4.1 / 26.4.1); only
+  stable extras (version name, favicon,
   modinfo) come from the cached `misplease:proxy:status` blob. Logins
   (next-state 2/3) are denied at the gate while maintenance is on without
   waking anything; otherwise they refresh the hibernate state, request

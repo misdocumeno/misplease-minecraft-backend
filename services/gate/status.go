@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 )
 
-const defaultStatusMaxProtocol int32 = 777
+// Highest protocol the proxy accepts (Velocity 4.4.1: 26.4.1 = 779). Bump
+// alongside Velocity upgrades so new clients do not see a mismatch asleep.
+const defaultStatusMaxProtocol int32 = 779
 
 // clientProtocolFor mirrors Velocity's local ping: it echoes the client's
 // protocol when it is a known/supported one and falls back to the maximum

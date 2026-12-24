@@ -152,7 +152,7 @@ func TestAsleepStatusProtocolAndMaintenance(t *testing.T) {
 
 	// Unknown/newer client protocols fall back to the max like Velocity does.
 	unknown := buildAsleepStatus(cfg, 9999, nil, motd, MaintenanceState{})
-	if !strings.Contains(string(unknown), `"protocol":777`) {
+	if !strings.Contains(string(unknown), `"protocol":779`) {
 		t.Fatalf("unknown protocol not capped: %s", unknown)
 	}
 

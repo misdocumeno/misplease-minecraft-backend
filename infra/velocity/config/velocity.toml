@@ -5,7 +5,8 @@ online-mode = false
 # Modern forwarding required for correct UUIDs/skins on offline-mode backends.
 # Secret lives in forwarding.secret (injected from VELOCITY_FORWARDING_SECRET) — must match Paper proxies.velocity.secret.
 player-info-forwarding-mode = "modern"
-# Backends are Paper 26.3. Multi-version = ViaVersion+ViaBackwards on main/tech (not on this proxy).
+# Backends are Paper 26.3 with ViaVersion+ViaBackwards (1.21+ incl. 26.4/26.4.1 clients);
+# the proxy (Velocity 4.4.1) accepts 26.4 clients natively and forwards them to Via.
 # Flat MiniMessage (close every tag). Colors from sleep backup: blue dashes +
 # dark_purple bold x; MisPlease/| dark_purple bold; Survival/url/1.21+ blue.
 # Flat MiniMessage. Maintenance plugin swaps first-line center to "(en mantenimiento)" only while Redis flag is on.

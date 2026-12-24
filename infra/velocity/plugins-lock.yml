@@ -1,10 +1,10 @@
 server:
   name: velocity
   source: papermc
-  version: 4.3.1+45
-  filename: velocity-4.3.1-45.jar
-  url: https://fill-data.papermc.io/v1/objects/0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75/velocity-4.3.1-45.jar
-  sha256: 0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75
+  version: 4.4.1+1
+  filename: velocity-4.4.1-1.jar
+  url: https://fill-data.papermc.io/v1/objects/b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78/velocity-4.4.1-1.jar
+  sha256: b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78
 plugins:
   - name: LuckPerms
     source: modrinth
