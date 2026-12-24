@@ -456,8 +456,8 @@ jobs:
           docker push "${image}:${{ github.sha }}"
           docker push "${image}:dev"
 
-  # Pure unit tests: deploy pin rules and hibernate decisions. No docker, no root,
-  # no network (those are covered by the live matrix in
+  # Pure unit tests: deploy pin rules, hibernate decisions and auto-update policy.
+  # No docker, no root, no network (those are covered by the live matrix in
   # .local/notes/test-matrix.md). A red test blocks promote-sha-tags, so the pin
   # never points at a sha whose rules are known-broken.
   unit:
@@ -471,6 +471,8 @@ jobs:
         run: python -m unittest discover -s tools/deploy/tests -v
       - name: Hibernate state machine
         run: python -m unittest discover -s tools/hibernate/tests -v
+      - name: Auto-update policy
+        run: python -m unittest discover -s tools/auto-update/tests -v
 
   # Deploy pins IMAGE_TAG=$sha for every service. paths-filter skips unchanged cells, so
   # those :$sha tags would 404 — retag :dev → :$sha for anything not rebuilt this run.
