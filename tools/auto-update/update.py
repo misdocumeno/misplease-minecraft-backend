@@ -5,13 +5,17 @@ Runs on a GitHub-hosted runner (see .github/workflows/auto-update.yml). It only
 edits tracked files; the workflow commits and pushes when `git status` shows a
 diff, which lets `images` build + smoke gate the deploy like any other commit.
 
+Protocol-gated: if the highest stable Minecraft protocol supported by the latest
+ViaBackwards release is already covered by the gate cap, the whole run is a no-op
+even when newer Velocity/Via* releases exist. Only a new protocol triggers updates:
+
+- Gate cap: highest stable Minecraft protocol in the latest ViaBackwards release's
+  game_versions (PrismarineJS protocolVersions.json) -> max-protocol in
+  infra/gate/status.toml. Only ever moves up.
 - Velocity: latest stable GitHub release of PaperMC/Velocity -> server.version in
   infra/velocity/plugins.yml, then re-lock `velocity`.
 - ViaVersion / ViaBackwards: latest `release` on Modrinth -> re-lock both in
   main and tech lock files (they are unpinned in plugins.yml).
-- Gate cap: highest stable Minecraft protocol supported by the latest
-  ViaBackwards release (PrismarineJS protocolVersions.json) -> max-protocol in
-  infra/gate/status.toml. Only ever moves up.
 """
 
 from __future__ import annotations
@@ -21,6 +25,8 @@ import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -49,9 +55,22 @@ def http_json(url: str, token: str | None = None) -> object:
     headers = {"User-Agent": "misplease-auto-update/1.0", "Accept": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
+    last_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            request = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code < 500 and error.code != 429:
+                raise
+            last_error = error
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            last_error = error
+        if attempt < 2:
+            time.sleep(2 * (attempt + 1))
+    assert last_error is not None
+    raise last_error
 
 
 def latest_velocity(token: str | None) -> str:
@@ -209,7 +228,23 @@ def main() -> int:
     viabackwards = latest_modrinth_release(VIABACKWARDS_PROJECT)
     viaversion_version = str(viaversion["version_number"])
     viabackwards_version = str(viabackwards["version_number"])
-    log(f"latest stable: Velocity {velocity_latest}, ViaVersion {viaversion_version}, ViaBackwards {viabackwards_version}")
+    protocol = max_protocol_for([str(v) for v in viabackwards.get("game_versions", [])])
+    current_protocol = gate_max_protocol(GATE_STATUS)
+    log(
+        f"latest stable: Velocity {velocity_latest}, ViaVersion {viaversion_version}, "
+        f"ViaBackwards {viabackwards_version}, protocol {protocol}, gate cap {current_protocol}"
+    )
+
+    # Protocol-gated: routine stable bumps of Velocity/Via* with no new Minecraft
+    # protocol are skipped on purpose to keep deploy risk near zero.
+    if protocol is None:
+        log("no stable protocol found for ViaBackwards game versions; no-op")
+        set_output("summary", "")
+        return 0
+    if current_protocol is not None and protocol <= current_protocol:
+        log(f"latest stable protocol {protocol} is already covered by gate cap {current_protocol}; no-op")
+        set_output("summary", "")
+        return 0
 
     changes: list[str] = []
 
@@ -239,14 +274,11 @@ def main() -> int:
         else:
             log(f"{label} Via* already at {viaversion_version}/{viabackwards_version}")
 
-    protocol = max_protocol_for([str(v) for v in viabackwards.get("game_versions", [])])
-    if protocol is None:
-        log("no stable protocol found for ViaBackwards game versions; gate cap untouched")
-    elif set_gate_max_protocol(GATE_STATUS, protocol):
+    if set_gate_max_protocol(GATE_STATUS, protocol):
         log(f"gate max-protocol -> {protocol}")
         changes.append(f"gate {protocol}")
     else:
-        log(f"gate max-protocol already {gate_max_protocol(GATE_STATUS)}")
+        log(f"gate max-protocol already {current_protocol}")
 
     # De-duplicate while preserving order (main and tech share the via summary).
     summary_parts = list(dict.fromkeys(changes))
