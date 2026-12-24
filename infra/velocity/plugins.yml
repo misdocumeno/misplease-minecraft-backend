@@ -64,5 +64,7 @@ plugins:
   - name: LimboAPI
     source: github
     repo: Elytrium/LimboAPI
-    version: "1.2.0"
+    # dev-build: 1.2.0 stable crashes on Velocity 4.4 (Gson ClassCastException);
+    # the dev-build adds legacy-Gson support (same jar name, newer sha).
+    version: "dev-build"
     jar: /^limboapi-1\.2\.0\.jar$/
