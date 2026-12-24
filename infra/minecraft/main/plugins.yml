@@ -264,7 +264,7 @@ plugins:
   - name: Slimefun
     source: github
     repo: misdocumeno/Slimefun4
-    version: vRC-37-misplease.4
+    version: vRC-37-misplease.7
     jar: /^Slimefun\.jar$/
   # Release also ships a thin *-SNAPSHOT.jar without deps; pin the shaded QuickShop.jar.
   - name: QuickShop
