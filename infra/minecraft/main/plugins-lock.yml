@@ -1233,10 +1233,10 @@ plugins:
     sha256: befd0bdf871717efe95456669d2ac73d7c4aa2f28f165db7d9cd8ac772ff03f7
   - name: Slimefun
     source: github
-    version: vRC-37-misplease.1
+    version: vRC-37-misplease.4
     filename: Slimefun.jar
-    url: https://api.github.com/repos/misdocumeno/Slimefun4/releases/tags/vRC-37-misplease.1
-    sha256: 2acc328d61ba628dea11c696e5437794e2c706f2dbffcd1d10d4485df7026f8a
+    url: https://api.github.com/repos/misdocumeno/Slimefun4/releases/tags/vRC-37-misplease.4
+    sha256: 7ce6dee8670b49ddad298106333c458d480c360b573fb68dfcece2783f841426
   - name: QuickShop
     source: github
     version: v5.1.2.5-misplease.1
