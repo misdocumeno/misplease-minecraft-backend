@@ -5,15 +5,19 @@ Runs on a GitHub-hosted runner (see .github/workflows/auto-update.yml). It only
 edits tracked files; the workflow commits and pushes when `git status` shows a
 diff, which lets `images` build + smoke gate the deploy like any other commit.
 
-Protocol-gated: if the highest stable Minecraft protocol supported by the latest
-ViaBackwards release is already covered by the gate cap, the whole run is a no-op
-even when newer Velocity/Via* releases exist. Only a new protocol triggers updates:
+Protocol-gated: the effective max protocol is min(Velocity declared max,
+ViaBackwards declared max). If it is already covered by the gate cap, the whole
+run is a no-op even when newer Velocity/Via* releases exist. Only a higher
+effective protocol triggers updates, or a retry when the latest `images` run on
+an auto-update commit failed and a newer stable release has appeared:
 
 - Gate cap: highest stable Minecraft protocol in the latest ViaBackwards release's
   game_versions (PrismarineJS protocolVersions.json) -> max-protocol in
   infra/gate/status.toml. Only ever moves up.
 - Velocity: latest stable GitHub release of PaperMC/Velocity -> server.version in
-  infra/velocity/plugins.yml, then re-lock `velocity`.
+  infra/velocity/plugins.yml, then re-lock `velocity`. Its declared max protocol is
+  read from ProtocolVersion.java at the release tag, so a ViaBackwards-only bump
+  waits for Velocity support.
 - ViaVersion / ViaBackwards: latest `release` on Modrinth -> re-lock both in
   main and tech lock files (they are unpinned in plugins.yml).
 """
@@ -51,8 +55,8 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def http_json(url: str, token: str | None = None) -> object:
-    headers = {"User-Agent": "misplease-auto-update/1.0", "Accept": "application/json"}
+def http_bytes(url: str, token: str | None = None, accept: str = "application/json") -> bytes:
+    headers = {"User-Agent": "misplease-auto-update/1.0", "Accept": accept}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     last_error: Exception | None = None
@@ -60,7 +64,7 @@ def http_json(url: str, token: str | None = None) -> object:
         try:
             request = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(request, timeout=30) as response:
-                return json.load(response)
+                return response.read()
         except urllib.error.HTTPError as error:
             if error.code < 500 and error.code != 429:
                 raise
@@ -71,6 +75,14 @@ def http_json(url: str, token: str | None = None) -> object:
             time.sleep(2 * (attempt + 1))
     assert last_error is not None
     raise last_error
+
+
+def http_json(url: str, token: str | None = None) -> object:
+    return json.loads(http_bytes(url, token))
+
+
+def http_text(url: str, token: str | None = None) -> str:
+    return http_bytes(url, token, accept="text/plain").decode("utf-8")
 
 
 def latest_velocity(token: str | None) -> str:
@@ -105,6 +117,58 @@ def max_protocol_for(game_versions: list[str]) -> int | None:
         if entry.get("releaseType") == "release" and str(entry.get("minecraftVersion")) in wanted
     ]
     return max(protocols) if protocols else None
+
+
+def parse_velocity_max_protocol(source: str) -> int:
+    """Highest stable protocol declared in Velocity's ProtocolVersion enum."""
+    protocols = []
+    for match in re.finditer(
+        r'^\s*(MINECRAFT_[A-Z0-9_]+)\((\d+)\s*,\s*"([^"]+)"',
+        source,
+        re.MULTILINE,
+    ):
+        constant, protocol, version = match.group(1), int(match.group(2)), match.group(3)
+        if "SNAPSHOT" in constant.upper() or "snapshot" in version.lower():
+            continue
+        protocols.append(protocol)
+    if not protocols:
+        raise RuntimeError("no stable Minecraft protocol found in Velocity ProtocolVersion.java")
+    return max(protocols)
+
+
+def velocity_max_protocol(version: str, token: str | None = None) -> int:
+    tag = f"v{version}"
+    url = (
+        f"https://raw.githubusercontent.com/PaperMC/Velocity/{tag}/"
+        "api/src/main/java/com/velocitypowered/api/network/ProtocolVersion.java"
+    )
+    return parse_velocity_max_protocol(http_text(url, token))
+
+
+def is_failed_auto_update_run(runs: list[dict]) -> bool:
+    """Latest completed push/images run on main failed on a chore(auto-update) commit."""
+    for run in runs:
+        if run.get("status") != "completed":
+            continue
+        message = str((run.get("head_commit") or {}).get("message") or run.get("display_title") or "")
+        return run.get("conclusion") == "failure" and message.startswith("chore(auto-update)")
+    return False
+
+
+def images_auto_update_failed(token: str | None = None) -> bool:
+    repo = os.environ.get("GITHUB_REPOSITORY") or "misdocumeno/misplease-minecraft-backend"
+    url = (
+        f"https://api.github.com/repos/{repo}/actions/workflows/images.yml/runs"
+        "?branch=main&event=push&per_page=5"
+    )
+    try:
+        data = http_json(url, token)
+        assert isinstance(data, dict)
+        runs = data.get("workflow_runs", [])
+        return is_failed_auto_update_run(runs if isinstance(runs, list) else [])
+    except Exception as error:  # noqa: BLE001 - retry hint must not break the daily run
+        log(f"could not check previous images runs: {error}")
+        return False
 
 
 def read_text(path: Path) -> str:
@@ -228,23 +292,35 @@ def main() -> int:
     viabackwards = latest_modrinth_release(VIABACKWARDS_PROJECT)
     viaversion_version = str(viaversion["version_number"])
     viabackwards_version = str(viabackwards["version_number"])
-    protocol = max_protocol_for([str(v) for v in viabackwards.get("game_versions", [])])
+    via_protocol = max_protocol_for([str(v) for v in viabackwards.get("game_versions", [])])
+    velocity_protocol = velocity_max_protocol(velocity_latest, token) if via_protocol is not None else None
+    protocol = (
+        min(via_protocol, velocity_protocol)
+        if via_protocol is not None and velocity_protocol is not None
+        else None
+    )
     current_protocol = gate_max_protocol(GATE_STATUS)
     log(
-        f"latest stable: Velocity {velocity_latest}, ViaVersion {viaversion_version}, "
-        f"ViaBackwards {viabackwards_version}, protocol {protocol}, gate cap {current_protocol}"
+        f"latest stable: Velocity {velocity_latest} (protocol {velocity_protocol}), "
+        f"ViaVersion {viaversion_version}, ViaBackwards {viabackwards_version} "
+        f"(protocol {via_protocol}), effective protocol {protocol}, gate cap {current_protocol}"
     )
 
     # Protocol-gated: routine stable bumps of Velocity/Via* with no new Minecraft
-    # protocol are skipped on purpose to keep deploy risk near zero.
+    # protocol are skipped on purpose to keep deploy risk near zero. If the latest
+    # images run on an auto-update commit failed, allow a retry once newer stable
+    # releases appear.
     if protocol is None:
-        log("no stable protocol found for ViaBackwards game versions; no-op")
+        log("no common stable protocol declared by Velocity and ViaBackwards; no-op")
         set_output("summary", "")
         return 0
-    if current_protocol is not None and protocol <= current_protocol:
+    retry_after_failure = images_auto_update_failed(token)
+    if current_protocol is not None and protocol <= current_protocol and not retry_after_failure:
         log(f"latest stable protocol {protocol} is already covered by gate cap {current_protocol}; no-op")
         set_output("summary", "")
         return 0
+    if protocol <= (current_protocol or 0):
+        log("previous auto-update images run failed; retrying with newer stable releases if any")
 
     changes: list[str] = []
 

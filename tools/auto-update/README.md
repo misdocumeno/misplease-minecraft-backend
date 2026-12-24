@@ -3,12 +3,18 @@
 Daily GitHub-hosted job (`.github/workflows/auto-update.yml`) that bumps only
 **stable** releases, and only when a new Minecraft protocol needs support:
 
-- **Gate/trigger**: highest stable Minecraft protocol in the latest ViaBackwards
-  release's `game_versions`, using PrismarineJS `minecraft-data`
-  `protocolVersions.json`. If that protocol is already covered by
-  `max-protocol` in `infra/gate/status.toml`, the run is a **no-op** — newer
-  Velocity/Via* patch releases are ignored on purpose. Only a higher protocol
-  triggers an update.
+- **Gate/trigger**: the effective max protocol is `min(Velocity declared max,
+  ViaBackwards declared max)`:
+  - ViaBackwards: highest stable Minecraft protocol in its latest Modrinth
+    release's `game_versions`, using PrismarineJS `minecraft-data`
+    `protocolVersions.json`.
+  - Velocity: highest stable protocol in `ProtocolVersion.java` at the latest
+    stable release tag.
+  If that effective protocol is already covered by `max-protocol` in
+  `infra/gate/status.toml`, the run is a **no-op** — newer Velocity/Via* patch
+  releases are ignored on purpose. Only a higher effective protocol triggers an
+  update. If the latest `images` run on an auto-update commit failed, a newer
+  stable release is allowed to retry even at the same protocol.
 - **On a new protocol**: bump the gate `max-protocol` (only moves up), and also
   update to latest stable:
   - **Velocity**: latest non-prerelease `PaperMC/Velocity` GitHub release ->
