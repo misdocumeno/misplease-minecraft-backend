@@ -4,8 +4,8 @@ options:
   # Note: When running a stable build auto-updates ONLY update to other stable builds! Perfect eh?
   # You can download the latest stable build here: https://thebusybiscuit.github.io/builds/TheBusyBiscuit/Slimefun4/stable/
 
-  auto-update: true
-  chat-prefix: '&a&lSlimefun 4&7> '
+  auto-update: false
+  chat-prefix: '&a&lSlimefun 5&7> '
   armor-update-interval: 10
   enable-armor-effects: true
   radiation-update-interval: 1
@@ -31,6 +31,10 @@ researches:
   free-in-creative-mode: true
   enable-fireworks: true
   disable-learning-animation: false
+storage:
+  # Keep Slimefun4's flat-file layout for the first switch; switch to h2 after a
+  # maintenance window (Slimefun5 migrates flat files to h2 with backups).
+  backend: legacy
 URID:
   info-delay: 3000
   custom-ticker-delay: 10
