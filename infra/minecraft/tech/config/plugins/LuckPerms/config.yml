@@ -592,6 +592,9 @@ world-rewrite:
     # lose every survival_alias grant (essentials, jobs, plots, ...)
     world_nether: survival_alias
     world_the_end: survival_alias
+    # second world group (world2 itself is mapped above)
+    world2_nether: survival_alias
+    world2_the_end: survival_alias
     # creative
     creativo: creativo_alias
     bici: creativo_alias

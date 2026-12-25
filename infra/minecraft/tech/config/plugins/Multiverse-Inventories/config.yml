@@ -1,9 +1,9 @@
 # Multiverse-Inventories Settings
 #
-# Tech is a single survival world: `world` (overworld) plus the Bukkit dimension
-# worlds world_nether / world_the_end. They are all in one group (groups.yml) so
+# Tech has two world groups: `world` + world_nether/world_the_end, and
+# `world2` + world2_nether/world2_the_end. Each trio is one group (groups.yml) so
 # dimension changes keep the same inventory, ender chest and stats, exactly like
-# vanilla. Do not split them.
+# vanilla, while the two groups stay separate. Do not split a trio.
 #
 # first_run MUST stay false: groups.yml is authored here. With true, MVI would
 # regenerate groups from MV worlds on first start and could clobber the group.

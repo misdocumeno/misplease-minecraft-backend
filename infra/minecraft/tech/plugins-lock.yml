@@ -472,3 +472,41 @@ plugins:
       - 26.1.2
       - "26.2"
       - "26.3"
+  - name: Multiverse-NetherPortals
+    source: modrinth
+    version: 5.1.0
+    filename: multiverse-netherportals-5.1.0.jar
+    url: https://cdn.modrinth.com/data/vtawPsTo/versions/RRa80eDI/multiverse-netherportals-5.1.0.jar
+    sha512: 20a946c1b2a701fa7bb93318f68e698579985b587153824240c270e073a55012ea2ee37ce53306ca9bd38ba8dd96846d31b02946df1b973faa7d7f5004ab5238
+    minecraft:
+      - 1.18.2
+      - "1.19"
+      - 1.19.1
+      - 1.19.2
+      - 1.19.3
+      - 1.19.4
+      - "1.20"
+      - 1.20.1
+      - 1.20.2
+      - 1.20.3
+      - 1.20.4
+      - 1.20.5
+      - 1.20.6
+      - "1.21"
+      - 1.21.1
+      - 1.21.10
+      - 1.21.11
+      - 1.21.2
+      - 1.21.3
+      - 1.21.4
+      - 1.21.5
+      - 1.21.6
+      - 1.21.7
+      - 1.21.8
+      - 1.21.9
+      - "26.1"
+      - 26.1.1
+      - 26.1.2
+      - "26.2"
+      - "26.3"
+      - "26.4"

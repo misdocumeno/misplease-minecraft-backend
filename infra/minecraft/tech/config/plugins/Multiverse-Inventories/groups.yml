@@ -1,12 +1,19 @@
 # Multiverse-Inventories groups (tech).
-# One group with every tech world: inventory, ender chest, armor, off hand and stats
-# are shared across the overworld/nether/end exactly like vanilla. Splitting a world
-# out of this group would make dimension changes swap inventories - do not.
+# Each world group shares inventory, ender chest, armor, off hand and stats across
+# its overworld/nether/end exactly like vanilla. Never split a trio between groups:
+# dimension changes would swap inventories. The two groups are separate.
 groups:
   survival:
     worlds:
     - world
     - world_nether
     - world_the_end
+    shares:
+    - all
+  world2:
+    worlds:
+    - world2
+    - world2_nether
+    - world2_the_end
     shares:
     - all
