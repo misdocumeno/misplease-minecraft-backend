@@ -265,7 +265,7 @@ plugins:
     source: github
     # Fork of Slimefun5 development with optional Vault economy research.
     repo: misdocumeno/Slimefun5
-    version: 5.3.3.9-misplease.1
+    version: 5.3.3.9-misplease.2
     jar: /^Slimefun-.*\.jar$/
   # Release also ships a thin *-SNAPSHOT.jar without deps; pin the shaded QuickShop.jar.
   - name: QuickShop
