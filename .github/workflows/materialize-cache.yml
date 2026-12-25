@@ -12,15 +12,15 @@ jobs:
   materialize:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: tools/plugin-lock/package-lock.json
 
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/misplease
           key: misplease-tools-${{ runner.os }}-${{ github.run_id }}-manual
@@ -61,7 +61,7 @@ jobs:
           server-out: ${{ github.workspace }}/.materialize/velocity/server
           cache-dir: ${{ github.workspace }}/.plugin-lock-cache
 
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: always()
         with:
           path: ~/.cache/misplease

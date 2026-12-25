@@ -46,9 +46,9 @@ jobs:
       gate: ${{ steps.resolve.outputs.gate }}
       servers_json: ${{ steps.resolve.outputs.servers_json }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         if: github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/auto-update'
         with:
@@ -161,18 +161,18 @@ jobs:
     # Pin major runner image (not ubuntu-latest — that already jumped to 26.04).
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         if: env.PUSH_IMAGES == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: services/auth/Dockerfile
@@ -192,25 +192,25 @@ jobs:
     if: needs.changes.outputs.gate == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: services/gate/go.mod
 
       - name: Go tests
         run: cd services/gate && go test ./...
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         if: env.PUSH_IMAGES == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: services/gate/Dockerfile
@@ -231,7 +231,7 @@ jobs:
       matrix:
         include: ${{ fromJson(needs.changes.outputs.servers_json) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # hashFiles / runner.* are invalid in job-level env; compute once after checkout.
       - name: Gradle mount cache key
@@ -244,7 +244,7 @@ jobs:
           echo "prefix=${prefix}" >> "$GITHUB_OUTPUT"
           echo "key=${prefix}${digest}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"
           cache: npm
@@ -252,7 +252,7 @@ jobs:
 
       # JDK/Maven for source: git (plugin-lock). Stable key — contents rarely change.
       # Do not put run_id in the key (immutable Actions caches would duplicate GB every run).
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: misplease-tools
         with:
           path: ~/.cache/misplease
@@ -278,15 +278,15 @@ jobs:
           server-out: ${{ github.workspace }}/.materialize/${{ matrix.name }}/server
           cache-dir: ${{ github.workspace }}/.plugin-lock-cache
 
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: always() && steps.misplease-tools.outputs.cache-hit != 'true'
         with:
           path: ~/.cache/misplease
           key: misplease-tools-${{ runner.os }}-temurin-maven
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         if: env.PUSH_IMAGES == 'true'
         with:
           registry: ghcr.io
@@ -303,7 +303,7 @@ jobs:
       # files (deps). Source .class outputs live under build/, not here. Save only on miss;
       # after save, delete superseded keys with the same prefix (controlled rotation).
       - name: Restore Gradle BuildKit mounts
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: gradle-mount
         with:
           path: |
@@ -314,7 +314,7 @@ jobs:
             ${{ steps.gradle-mount-key.outputs.prefix }}
 
       - name: Inject Gradle mounts into BuildKit
-        uses: reproducible-containers/buildkit-cache-dance@v3
+        uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3
         with:
           skip-extraction: true
           cache-map: |
@@ -332,7 +332,7 @@ jobs:
       # Image build only copies host-materialized jars + compiles our plugins.
       # Dummy plugin-cache context satisfies the local Dockerfile branch's FROM name;
       # LOCK_VARIANT=ci selects fetch-ci (lock-jars / lock-server) instead.
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         id: server-image
         with:
           context: .
@@ -361,7 +361,7 @@ jobs:
       # skip-extraction must be false here or extractCaches() no-ops.
       - name: Extract Gradle mounts from BuildKit
         if: always() && steps.server-image.outcome == 'success'
-        uses: reproducible-containers/buildkit-cache-dance@v3
+        uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3
         env:
           STATE_POST: "true"
         with:
@@ -381,7 +381,7 @@ jobs:
       - name: Save Gradle BuildKit mounts
         id: gradle-mount-save
         if: always() && steps.server-image.outcome == 'success' && steps.gradle-mount.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             .gradle-ci/caches
@@ -451,8 +451,8 @@ jobs:
   unit:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
       - name: Deploy pin rules
@@ -477,7 +477,7 @@ jobs:
       (needs.servers.result == 'success' || needs.servers.result == 'skipped')
     runs-on: ubuntu-24.04
     steps:
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
