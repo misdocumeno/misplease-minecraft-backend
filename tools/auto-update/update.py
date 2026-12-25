@@ -9,7 +9,9 @@ Protocol-gated: the effective max protocol is min(Velocity declared max,
 ViaBackwards declared max). If it is already covered by the gate cap, the whole
 run is a no-op even when newer Velocity/Via* releases exist. Only a higher
 effective protocol triggers updates, or a retry when the latest `images` run on
-an auto-update commit failed and a newer stable release has appeared:
+the persistent auto-update branch failed and a newer stable release has appeared.
+If the branch already contains the same targets (pending/failed PR, no newer
+release), the run is also a no-op:
 
 - Gate cap: highest stable Minecraft protocol in the latest ViaBackwards release's
   game_versions (PrismarineJS protocolVersions.json) -> max-protocol in
@@ -155,11 +157,11 @@ def is_failed_auto_update_run(runs: list[dict]) -> bool:
     return False
 
 
-def images_auto_update_failed(token: str | None = None) -> bool:
+def images_branch_failed(branch: str, token: str | None = None) -> bool:
     repo = os.environ.get("GITHUB_REPOSITORY") or "misdocumeno/misplease-minecraft-backend"
     url = (
         f"https://api.github.com/repos/{repo}/actions/workflows/images.yml/runs"
-        "?branch=main&event=push&per_page=5"
+        f"?branch={branch}&event=push&per_page=5"
     )
     try:
         data = http_json(url, token)
@@ -167,8 +169,54 @@ def images_auto_update_failed(token: str | None = None) -> bool:
         runs = data.get("workflow_runs", [])
         return is_failed_auto_update_run(runs if isinstance(runs, list) else [])
     except Exception as error:  # noqa: BLE001 - retry hint must not break the daily run
-        log(f"could not check previous images runs: {error}")
+        log(f"could not check previous images runs on {branch}: {error}")
         return False
+
+
+def images_auto_update_failed(token: str | None = None) -> bool:
+    return images_branch_failed("auto-update", token) or images_branch_failed("main", token)
+
+
+def remote_text(url: str, token: str | None = None) -> str | None:
+    try:
+        return http_text(url, token)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def auto_update_branch_has_target(
+    token: str | None,
+    velocity_version: str,
+    viaversion_version: str,
+    viabackwards_version: str,
+    protocol: int,
+) -> bool:
+    """True when the persistent auto-update branch already proposes these exact targets."""
+    repo = os.environ.get("GITHUB_REPOSITORY") or "misdocumeno/misplease-minecraft-backend"
+    base = f"https://raw.githubusercontent.com/{repo}/auto-update/"
+
+    desired = remote_text(base + "infra/velocity/plugins.yml", token)
+    if desired is None or parse_desired_velocity_version(desired) != velocity_version:
+        return False
+    gate = remote_text(base + "infra/gate/status.toml", token)
+    if gate is None or parse_gate_max_protocol(gate) != protocol:
+        return False
+    for lock_path in (
+        "infra/minecraft/main/plugins-lock.yml",
+        "infra/minecraft/tech/plugins-lock.yml",
+    ):
+        lock = remote_text(base + lock_path, token)
+        if lock is None:
+            return False
+        versions = parse_lock_versions(lock)
+        if (
+            versions.get("ViaVersion") != viaversion_version
+            or versions.get("ViaBackwards") != viabackwards_version
+        ):
+            return False
+    return True
 
 
 def read_text(path: Path) -> str:
@@ -181,9 +229,9 @@ def write_text(path: Path, text: str) -> None:
         handle.write(text)
 
 
-def desired_velocity_version(path: Path) -> str | None:
+def parse_desired_velocity_version(text: str) -> str | None:
     in_server = False
-    for line in read_text(path).splitlines():
+    for line in text.splitlines():
         if line.startswith("server:"):
             in_server = True
             continue
@@ -194,6 +242,10 @@ def desired_velocity_version(path: Path) -> str | None:
             if match:
                 return match.group(1)
     return None
+
+
+def desired_velocity_version(path: Path) -> str | None:
+    return parse_desired_velocity_version(read_text(path))
 
 
 def set_velocity_desired(path: Path, version: str) -> bool:
@@ -215,12 +267,12 @@ def set_velocity_desired(path: Path, version: str) -> bool:
     raise RuntimeError(f"server.version not found in {path}")
 
 
-def lock_versions(path: Path) -> dict[str, str]:
+def parse_lock_versions(text: str) -> dict[str, str]:
     """Read server and plugin versions from a plugin-lock YAML file."""
     versions: dict[str, str] = {}
     section = None
     current: str | None = None
-    for raw in read_text(path).splitlines():
+    for raw in text.splitlines():
         if raw.startswith("server:"):
             section = "server"
             current = None
@@ -238,9 +290,17 @@ def lock_versions(path: Path) -> dict[str, str]:
     return versions
 
 
-def gate_max_protocol(path: Path) -> int | None:
-    match = re.search(r"(?m)^\s*max-protocol\s*=\s*(\d+)", read_text(path))
+def lock_versions(path: Path) -> dict[str, str]:
+    return parse_lock_versions(read_text(path))
+
+
+def parse_gate_max_protocol(text: str) -> int | None:
+    match = re.search(r"(?m)^\s*max-protocol\s*=\s*(\d+)", text)
     return int(match.group(1)) if match else None
+
+
+def gate_max_protocol(path: Path) -> int | None:
+    return parse_gate_max_protocol(read_text(path))
 
 
 def set_gate_max_protocol(path: Path, protocol: int) -> bool:
@@ -317,6 +377,12 @@ def main() -> int:
     retry_after_failure = images_auto_update_failed(token)
     if current_protocol is not None and protocol <= current_protocol and not retry_after_failure:
         log(f"latest stable protocol {protocol} is already covered by gate cap {current_protocol}; no-op")
+        set_output("summary", "")
+        return 0
+    if auto_update_branch_has_target(
+        token, velocity_latest, viaversion_version, viabackwards_version, protocol
+    ):
+        log("auto-update branch already contains the latest stable targets; no-op")
         set_output("summary", "")
         return 0
     if protocol <= (current_protocol or 0):

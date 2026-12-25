@@ -23,11 +23,21 @@ Daily GitHub-hosted job (`.github/workflows/auto-update.yml`) that bumps only
     beta/snapshot) -> re-lock both names on `main` and `tech` (they are
     unpinned in `plugins.yml`; the locks hold the pins).
 
-If nothing changed, it makes no commit. Otherwise the workflow commits to
-`main` as `chore(auto-update): ...` and pushes with `PLUGIN_GITHUB_TOKEN` so
-`images` (build + smoke) and `deploy` run normally. A failed smoke does not pin
-`wanted`, so prod stays on the previous SHA; `auto-update-notify` opens/updates
-the "Auto-update failed" issue with the run link.
+Branch/PR flow (no direct commits to `main`):
+
+- If nothing changed, or the persistent `auto-update` branch already contains
+  the same targets, the workflow makes no commit/push.
+- Otherwise it force-resets the persistent `auto-update` branch from `main`,
+  commits `chore(auto-update): ...`, force-pushes the branch with
+  `PLUGIN_GITHUB_TOKEN`, and opens/updates a PR to `main`.
+- A push to `auto-update` runs `images` for smoke only (no GHCR push, no deploy,
+  no promote). No workflow triggers on `pull_request`.
+- When branch smoke is green, `auto-update-merge` squash-merges the PR via the
+  PAT; the resulting push to `main` runs normal `images` + `deploy`. A failed
+  smoke leaves the PR/branch open and `auto-update-notify` opens/updates the
+  "Auto-update failed" issue with the run link.
+- Newer stable releases update the same branch/PR; without newer releases it is
+  a no-op.
 
 Not updated automatically: proxy plugins such as LimboAPI (pinned manually when
 Velocity requires it) or server lines (Paper/Purpur 26.3).

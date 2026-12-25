@@ -1,4 +1,7 @@
-# Prod pipeline: push to main (paths) or manual dispatch → build, smoke, push GHCR.
+# Prod pipeline: push to main (paths) builds/smokes/pushes GHCR; push to the
+# persistent auto-update branch smokes only (no GHCR push, no deploy); manual
+# dispatch builds/pushes. No pull_request trigger: only repo writers can push
+# branches, so random PRs cannot run any workflow.
 # Hosts never build: docker compose -f docker-compose.prod.yml pull && up -d
 #
 # BuildKit cache speeds unchanged layers, but each matrix cell still pays
@@ -7,22 +10,7 @@ name: images
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "docker/**"
-      - "docker-compose.yml"
-      - "docker-compose.prod.yml"
-      - ".dockerignore"
-      - "infra/**"
-      - "plugins/**"
-      - "services/auth/**"
-      - "services/gate/**"
-      - "packages/db/**"
-      - "package.json"
-      - "package-lock.json"
-      - "tools/plugin-lock/**"
-      - ".github/workflows/images.yml"
-  pull_request:
+    branches: [main, auto-update]
     paths:
       - "docker/**"
       - "docker-compose.yml"
@@ -47,8 +35,8 @@ permissions:
   actions: write
 
 env:
-  # Push images on main builds and manual runs; PRs only load+smoke locally on the runner.
-  PUSH_IMAGES: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+  # Push images on main builds and manual runs; auto-update branch only smokes locally.
+  PUSH_IMAGES: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
 
 jobs:
   changes:
@@ -62,7 +50,7 @@ jobs:
 
       - uses: dorny/paths-filter@v4
         id: filter
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/auto-update'
         with:
           filters: |
             auth:
@@ -107,7 +95,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "${{ github.ref }}" == "refs/heads/auto-update" ]]; then
             auth=true
             gate=true
             main=true
@@ -480,7 +468,8 @@ jobs:
     needs: [changes, auth, gate, servers, unit]
     if: |
       always() &&
-      github.event_name != 'pull_request' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main')) &&
       needs.changes.result == 'success' &&
       needs.unit.result == 'success' &&
       (needs.auth.result == 'success' || needs.auth.result == 'skipped') &&

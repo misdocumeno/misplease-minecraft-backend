@@ -85,6 +85,7 @@ class AutoUpdatePolicyTest(unittest.TestCase):
             mock.patch.object(update, "max_protocol_for", return_value=protocol),
             mock.patch.object(update, "velocity_max_protocol", return_value=velocity_protocol),
             mock.patch.object(update, "images_auto_update_failed", return_value=failed),
+            mock.patch.object(update, "auto_update_branch_has_target", return_value=False),
         ]
         for patcher in patches:
             patcher.start()
@@ -178,6 +179,15 @@ class AutoUpdatePolicyTest(unittest.TestCase):
         ):
             self.assertEqual(update.main(), 0)
         self.assertEqual(self.calls, [])
+        self.assertEqual(self.output.read_text(encoding="utf-8"), "summary=\n")
+
+    def test_branch_already_has_target_is_noop(self) -> None:
+        self._set_latest("4.5.0", "5.14.0", 780)
+        with mock.patch.object(update, "auto_update_branch_has_target", return_value=True):
+            self.assertEqual(update.main(), 0)
+        self.assertEqual(self.calls, [])
+        self.assertIn('version: "4.4.1"', self.desired.read_text(encoding="utf-8"))
+        self.assertIn("max-protocol = 779", self.gate.read_text(encoding="utf-8"))
         self.assertEqual(self.output.read_text(encoding="utf-8"), "summary=\n")
 
     def test_gate_helper_never_lowers(self) -> None:

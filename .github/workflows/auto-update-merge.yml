@@ -1,0 +1,45 @@
+# Squash-merge the persistent auto-update PR once images/smoke on the
+# auto-update branch is green. Uses PLUGIN_GITHUB_TOKEN so the resulting push to
+# main triggers images + deploy (GITHUB_TOKEN merges would not).
+#
+# GitHub-hosted only: never on the self-hosted runner.
+name: auto-update-merge
+
+on:
+  workflow_run:
+    workflows: [images]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  merge:
+    if: |
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'auto-update' &&
+      startsWith(github.event.workflow_run.head_commit.message, 'chore(auto-update)')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Merge green auto-update PR
+        env:
+          GH_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head auto-update --base main --state open \
+            --json number,headRefOid \
+            --jq '.[] | select(.headRefOid == "'"${SHA}"'") | .number' | head -n1)"
+          if [ -z "$number" ]; then
+            echo "no open auto-update PR for ${SHA}"
+            exit 0
+          fi
+          title="$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json title --jq .title)"
+          gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --squash \
+            --match-head-commit "$SHA" --subject "$title" \
+            --body "Branch smoke passed: ${RUN_URL}"

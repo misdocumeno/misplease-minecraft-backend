@@ -1,7 +1,8 @@
 # Daily stable-only bump of Velocity, ViaVersion/ViaBackwards and the gate cap.
-# See tools/auto-update/update.py. Commits to main only when something changed;
-# the push uses PLUGIN_GITHUB_TOKEN so images (build + smoke) and deploy trigger
-# like any normal commit. A red smoke leaves prod on the previous SHA.
+# See tools/auto-update/update.py. Forces the persistent `auto-update` branch
+# from main, commits, pushes (so images smokes the branch without publishing),
+# and opens/updates a PR. auto-update-merge squash-merges it once branch smoke
+# is green; only then does main get the commit and deploy pin it.
 #
 # GitHub-hosted only: never on the self-hosted runner (it has docker.sock).
 name: auto-update
@@ -13,6 +14,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: auto-update
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -42,9 +47,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
         run: python tools/auto-update/update.py
 
-      - name: Commit and push if changed
+      - name: Commit, push branch and update PR
         env:
           SUMMARY: ${{ steps.update.outputs.summary }}
+          GH_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain)" ]; then
@@ -53,6 +59,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B auto-update
           git add infra/velocity/plugins.yml infra/velocity/plugins-lock.yml \
             infra/minecraft/main/plugins-lock.yml infra/minecraft/tech/plugins-lock.yml \
             infra/gate/status.toml
@@ -65,5 +72,20 @@ jobs:
             title="${title}: ${SUMMARY}"
           fi
           git commit -m "$title"
-          git pull --rebase origin main
-          git push
+
+          old="$(git ls-remote --heads origin refs/heads/auto-update | awk '{print $1}')"
+          if [ -n "$old" ]; then
+            git push --force-with-lease="refs/heads/auto-update:${old}" origin HEAD:refs/heads/auto-update
+          else
+            git push origin HEAD:refs/heads/auto-update
+          fi
+
+          body="$(printf 'Automated stable update: %s\n\nSmoke runs on the `auto-update` branch without publishing images; this PR squash-merges automatically once that smoke is green, then normal main images + deploy take over.\n' "${SUMMARY:-stable releases}")"
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head auto-update --base main --state open \
+            --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head auto-update \
+              --title "$title" --body "$body"
+          fi
