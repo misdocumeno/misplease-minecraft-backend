@@ -268,10 +268,11 @@ jobs:
         run: npm ci --omit=dev --ignore-scripts
 
       # Materialize this server's lock. Per-entry keys: plugin-jar-<sha256(entry)>.
+      # Read-only token: private plugin repos only, no write permissions.
       - name: Materialize lock jars
         uses: ./tools/plugin-lock
         env:
-          GITHUB_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PLUGIN_REPOS_READ_TOKEN }}
         with:
           lock: ${{ github.workspace }}/${{ matrix.lock }}
           out: ${{ github.workspace }}/.materialize/${{ matrix.name }}/jars

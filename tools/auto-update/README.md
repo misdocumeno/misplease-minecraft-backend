@@ -25,6 +25,10 @@ Daily GitHub-hosted job (`.github/workflows/auto-update.yml`) that bumps only
 
 Branch/PR flow (no direct commits to `main`):
 
+- Credentials are split: `PLUGIN_GITHUB_TOKEN` is a fine-grained PAT with
+  Contents/PR write scoped to this repo only; `PLUGIN_REPOS_READ_TOKEN` is a
+  Contents read-only PAT for the private plugin/fork repos used by
+  `plugin-lock` (materialize and lock updates).
 - If nothing changed, or the persistent `auto-update` branch already contains
   the same targets, the workflow makes no commit/push.
 - Otherwise it force-resets the persistent `auto-update` branch from `main`,

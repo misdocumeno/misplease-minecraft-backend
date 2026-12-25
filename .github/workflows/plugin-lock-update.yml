@@ -24,7 +24,8 @@ jobs:
 
       - name: Update locks
         env:
-          GITHUB_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+          # Read-only token: private plugin repos only; this workflow uploads an artifact.
+          GITHUB_TOKEN: ${{ secrets.PLUGIN_REPOS_READ_TOKEN }}
         run: |
           set -eux
           cd tools/plugin-lock

@@ -34,7 +34,7 @@ jobs:
       - name: Materialize main
         uses: ./tools/plugin-lock
         env:
-          GITHUB_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PLUGIN_REPOS_READ_TOKEN }}
         with:
           lock: ${{ github.workspace }}/infra/minecraft/main/plugins-lock.yml
           out: ${{ github.workspace }}/.materialize/main/jars
@@ -44,7 +44,7 @@ jobs:
       - name: Materialize tech
         uses: ./tools/plugin-lock
         env:
-          GITHUB_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PLUGIN_REPOS_READ_TOKEN }}
         with:
           lock: ${{ github.workspace }}/infra/minecraft/tech/plugins-lock.yml
           out: ${{ github.workspace }}/.materialize/tech/jars
@@ -54,7 +54,7 @@ jobs:
       - name: Materialize velocity
         uses: ./tools/plugin-lock
         env:
-          GITHUB_TOKEN: ${{ secrets.PLUGIN_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PLUGIN_REPOS_READ_TOKEN }}
         with:
           lock: ${{ github.workspace }}/infra/velocity/plugins-lock.yml
           out: ${{ github.workspace }}/.materialize/velocity/jars
