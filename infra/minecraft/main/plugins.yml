@@ -257,7 +257,7 @@ plugins:
   - name: WorldGamerules
     source: github
     repo: misdocumeno/WorldGamerules
-    version: v0.1.7
+    version: v0.1.8
   - name: WorldPrinter
     source: github
     repo: misdocumeno/WorldPrinter

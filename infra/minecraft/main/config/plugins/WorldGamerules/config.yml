@@ -1,25 +1,24 @@
 # Applied on enable and whenever a world loads.
 # Merge: defaults → aliases.<alias> → worlds.<world> (world wins).
 # defaults apply to every loaded world; excludes skips a world entirely.
-# Gamerule names may be camelCase (doMobSpawning) or snake_case
-# (do_mob_spawning); the plugin matches the server's actual names.
-# spawn_phantoms and doInsomnia are treated as the same rule.
+# Gamerule names are passed through as-is; use the server's current names
+# (the names /gamerule accepts). Fire spread is a radius: 0 disables it.
 defaults:
-  doMobSpawning: false
-  mobGriefing: false
-  doInsomnia: false
-  doFireTick: false
-  tntExplodes: false
-  keepInventory: true
-  sendCommandFeedback: false
+  spawn_mobs: false
+  mob_griefing: false
+  spawn_phantoms: false
+  fire_spread_radius_around_player: 0
+  tnt_explodes: false
+  keep_inventory: true
+  send_command_feedback: false
 
 aliases:
   survival:
-    doMobSpawning: true
-    mobGriefing: true
-    doInsomnia: true
-    doFireTick: true
-    tntExplodes: true
+    spawn_mobs: true
+    mob_griefing: true
+    spawn_phantoms: true
+    fire_spread_radius_around_player: 128
+    tnt_explodes: true
 
 excludes: []
 

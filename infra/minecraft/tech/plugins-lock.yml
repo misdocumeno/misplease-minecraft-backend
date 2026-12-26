@@ -382,10 +382,10 @@ plugins:
       - 26.4.1
   - name: WorldGamerules
     source: github
-    version: v0.1.7
-    filename: WorldGamerules-0.1.7.jar
-    url: https://api.github.com/repos/misdocumeno/WorldGamerules/releases/tags/v0.1.7
-    sha256: 12bf2a20fdbbbeaeb87465b9e4f53495d8a7c5013c7560ffde108b57d03af0e1
+    version: v0.1.8
+    filename: WorldGamerules-0.1.8.jar
+    url: https://api.github.com/repos/misdocumeno/WorldGamerules/releases/tags/v0.1.8
+    sha256: d7c63cefff32ba7b37a281317c5677772b63f265fb4286b40e29a42b34738c6b
   - name: Floodgate
     source: geysermc
     version: 2.2.5-b141

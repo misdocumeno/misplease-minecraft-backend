@@ -1,3 +1,4 @@
-# keepInventory on every loaded world (overworld / nether / end).
+# keep_inventory on every loaded world (overworld / nether / end).
+# Gamerule names are passed through as-is; use the server's current names.
 defaults:
-  keepInventory: true
+  keep_inventory: true
