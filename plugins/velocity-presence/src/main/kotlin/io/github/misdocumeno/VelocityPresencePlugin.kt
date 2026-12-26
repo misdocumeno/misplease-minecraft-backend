@@ -91,7 +91,11 @@ class VelocityPresencePlugin @Inject constructor(
         try {
             val client = RedisClient.create(url)
             redis = client
-            connection = client.connect()
+            val conn = client.connect()
+            // Presence is best-effort: never let a dead Redis hold the proxy's
+            // shutdown (or heartbeat) for Lettuce's 60 s default command timeout.
+            conn.setTimeout(Duration.ofSeconds(REDIS_TIMEOUT_SECONDS))
+            connection = conn
         } catch (e: Exception) {
             logger.warn("redis unavailable for presence: ${e.message}")
         }
@@ -151,6 +155,7 @@ class VelocityPresencePlugin @Inject constructor(
 
     private companion object {
         const val HEARTBEAT_SECONDS = 60L
+        const val REDIS_TIMEOUT_SECONDS = 2L
     }
 }
 
