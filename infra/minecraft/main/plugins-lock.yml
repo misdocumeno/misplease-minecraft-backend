@@ -1221,10 +1221,10 @@ plugins:
     sha256: 4a5fec63bbd03c31a7b91f60a701f0ec5c655425af3a337646023215e91cee6e
   - name: WorldGamerules
     source: github
-    version: v0.1.5
-    filename: WorldGamerules-0.1.5.jar
-    url: https://api.github.com/repos/misdocumeno/WorldGamerules/releases/tags/v0.1.5
-    sha256: 2a53bbf669a59462ee0fabd61ef378948457cb6cae7728d243c4c70a3923cf08
+    version: v0.1.6
+    filename: WorldGamerules-0.1.6.jar
+    url: https://api.github.com/repos/misdocumeno/WorldGamerules/releases/tags/v0.1.6
+    sha256: 9310b227c4c25630a3de7a7da5ae3c7265e5e3c463972cda5c51ac7ab2a66ea6
   - name: WorldPrinter
     source: github
     version: v0.1.1

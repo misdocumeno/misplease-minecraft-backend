@@ -1,8 +1,9 @@
 # Applied on enable and whenever a world loads.
 # Merge: defaults → aliases.<alias> → worlds.<world> (world wins).
 # defaults apply to every loaded world; excludes skips a world entirely.
-# Paper/Bukkit gamerules are camelCase (doMobSpawning). snake_case is accepted
-# and normalized by the plugin; spawn_phantoms → doInsomnia.
+# Gamerule names may be camelCase (doMobSpawning) or snake_case
+# (do_mob_spawning); the plugin matches the server's actual names.
+# spawn_phantoms and doInsomnia are treated as the same rule.
 defaults:
   doMobSpawning: false
   mobGriefing: false
