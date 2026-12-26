@@ -103,6 +103,8 @@ hang_alerted: dict[str, bool] = {}
 hang_baseline: dict[str, bool] = {}
 # server -> host cgroup dir, remembered so shutdown thaw needs no Docker API
 cgroup_dirs: dict[str, Path] = {}
+# server -> persistent MCRcon connection (single-threaded agent loop)
+rcon_clients: dict[str, object] = {}
 
 
 def log(msg: str) -> None:
@@ -194,11 +196,40 @@ def cgroup_dir(name: str) -> Path:
     return path
 
 
+def close_rcon(server: str) -> None:
+    mcr = rcon_clients.pop(server, None)
+    if mcr is not None:
+        try:
+            mcr.disconnect()
+        except Exception:
+            pass
+
+
 def rcon(server: str, command: str, timeout: int = 20) -> str:
+    # Reuse one connection per server: every new RCON connection makes Paper log
+    # "Thread RCON Client ... started/shutting down" (the 30s liveness probe
+    # otherwise spams it forever). Reconnect on any error; the caller handles it.
     from mcrcon import MCRcon
 
-    with MCRcon(server, RCON_PASSWORD, port=RCON_PORT, timeout=timeout) as mcr:
+    mcr = rcon_clients.get(server)
+    if mcr is None:
+        mcr = MCRcon(server, RCON_PASSWORD, port=RCON_PORT, timeout=timeout)
+        try:
+            mcr.connect()
+        except Exception:
+            try:
+                mcr.disconnect()
+            except Exception:
+                pass
+            raise
+        rcon_clients[server] = mcr
+    else:
+        mcr.timeout = timeout
+    try:
         return mcr.command(command)
+    except Exception:
+        close_rcon(server)
+        raise
 
 
 def rcon_ready(server: str) -> bool:
@@ -249,6 +280,7 @@ def probe_liveness(server: str) -> None:
             )
         if failures >= HANG_RESTART_AFTER and not DRY_RUN:
             log(f"{server}: still stuck after {failures} probes, restarting container")
+            close_rcon(server)
             docker("restart", container(server))
             hang_failures[server] = 0
             hang_alerted[server] = False
