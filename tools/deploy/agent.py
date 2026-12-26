@@ -569,9 +569,12 @@ _AGENT_ONLY_GLOBS = [
     "tools/deploy/**",
     # The hibernate agent is its own container (restarted below), never a game jar.
     "tools/hibernate/**",
+    # Host config is never baked into an image or applied by the deploy agent.
+    "infra/host/**",
     # CI wiring: changes what the pipeline does, never what the running servers do.
     ".github/**",
     ".env.example",
+    ".gitignore",
     # Docs never change what runs: don't bounce the servers for a README.
     "*.md",
 ]
