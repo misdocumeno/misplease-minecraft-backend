@@ -11,6 +11,8 @@ Lifecycle of a managed server:
           --> docker pause --> memory.reclaim in steps --> publish "asleep"
     asleep --(wake key set by velocity-wake)--> docker unpause
           --> wait for RCON --> publish "awake"
+    host shutdown --(SIGTERM)--> unpause frozen servers so Docker's pending
+          stop signal reaches the JVMs --> exit
 
 State lives in Redis so the proxy and this agent never talk to each other
 directly:
@@ -83,9 +85,6 @@ PRESENCE_KEY = "misplease:presence:proxy"
 MAINTENANCE_KEY = "misplease:maintenance"
 
 MISPLEASE_ROOT = Path(os.getenv("MISPLEASE_ROOT", "/home/mis/misplease"))
-# Written by the host shutdown unit before Docker stops. The agent must not
-# re-freeze a server that was thawed for shutdown.
-SHUTDOWN_MARKER = MISPLEASE_ROOT / ".hibernate-shutdown"
 RCON_PASSWORD = os.getenv("RCON_PASSWORD", "")
 RCON_PORT = int(os.getenv("RCON_PORT", "25575"))
 CGROUP_ROOT = Path(os.getenv("HIBERNATE_CGROUP_ROOT", "/sys/fs/cgroup"))
@@ -323,10 +322,6 @@ def is_paused(server: str) -> bool:
     return out == "true"
 
 
-def shutdown_requested() -> bool:
-    return SHUTDOWN_MARKER.exists()
-
-
 def reconcile() -> None:
     """Trust Docker over Redis: the agent may have restarted while a server slept."""
     state = {}
@@ -344,9 +339,6 @@ def reconcile() -> None:
 
 def freeze(server: str) -> None:
     name = container(server)
-    if shutdown_requested():
-        log(f"{server}: host shutdown requested, not freezing")
-        return
     log(f"{server}: freezing")
 
     if server == "velocity":
@@ -384,9 +376,6 @@ def freeze(server: str) -> None:
         # still be in flight; give it a moment so the freeze never lands on a write.
         time.sleep(3)
 
-    if shutdown_requested():
-        log(f"{server}: host shutdown requested during freeze, not pausing")
-        return
     res = docker("pause", name)
     if res.returncode != 0:
         log(f"{server}: pause failed: {res.stderr.strip()}")
@@ -532,7 +521,6 @@ def tick() -> None:
             backup_running=backup_running(),
             wake_requested=wake_requested(server),
             has_rcon_password=bool(RCON_PASSWORD),
-            shutdown_requested=shutdown_requested(),
         )
         if reason:
             log(f"{server}: empty {idle:.0f}s but {reason}, staying awake")
@@ -613,17 +601,55 @@ def run() -> None:
         time.sleep(POLL_SECONDS)
 
 
+class ShutdownRequested(BaseException):
+    """Raised from the signal handler so the main loop can thaw before exiting."""
+
+
+_shutdown_signal_seen = False
+
+
 def handle_shutdown_signal(signum: int, _frame: object) -> None:
-    # PID 1 ignores default SIGTERM, so install a handler to exit cleanly
-    # instead of letting Docker force-kill the container after its grace period.
-    log(f"signal {signum}: exiting")
-    raise SystemExit(0)
+    # PID 1 ignores default SIGTERM. Docker sends it to every container on host
+    # shutdown before stopping them; thaw the frozen JVMs so their pending stop
+    # signal is delivered and they save before the grace period expires.
+    global _shutdown_signal_seen
+    if _shutdown_signal_seen:
+        return
+    _shutdown_signal_seen = True
+    log(f"signal {signum}: host shutdown, thawing paused servers")
+    raise ShutdownRequested()
+
+
+def thaw_all_for_shutdown() -> None:
+    # Two passes cover a freeze that was already past its pause call when the
+    # signal arrived. Docker's default stop grace for this container is 10 s.
+    for attempt in (1, 2):
+        for server in SERVERS:
+            try:
+                if not is_paused(server):
+                    continue
+                log(f"{server}: unpausing for shutdown")
+                res = docker("unpause", container(server))
+                if res.returncode != 0:
+                    log(f"{server}: shutdown unpause failed: {res.stderr.strip()}")
+            except Exception as e:
+                log(f"{server}: shutdown unpause failed: {e}")
+        if attempt == 1:
+            time.sleep(2)
+
+
+def main() -> None:
+    signal.signal(signal.SIGTERM, handle_shutdown_signal)
+    signal.signal(signal.SIGINT, handle_shutdown_signal)
+    try:
+        if len(sys.argv) > 1 and sys.argv[1] == "once":
+            tick()
+        else:
+            run()
+    except ShutdownRequested:
+        thaw_all_for_shutdown()
+        log("shutdown thaw complete, exiting")
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGTERM, handle_shutdown_signal)
-    signal.signal(signal.SIGINT, handle_shutdown_signal)
-    if len(sys.argv) > 1 and sys.argv[1] == "once":
-        tick()
-    else:
-        run()
+    main()

@@ -10,7 +10,6 @@
 !.env.example
 
 # CD state on host (wanted / applied / lastGood - written by deployer agent)
-.hibernate-shutdown
 .deploy-state.json
 .deploy-state.json.tmp
 .deploy-state.*.tmp

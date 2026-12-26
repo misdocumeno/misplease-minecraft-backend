@@ -106,14 +106,11 @@ def freeze_blocker(
     backup_running: bool,
     wake_requested: bool,
     has_rcon_password: bool,
-    shutdown_requested: bool = False,
 ) -> str | None:
     """Why an empty server must stay awake, or None when it may freeze.
 
     Order matters only for the log line (first matching refusal wins).
     """
-    if shutdown_requested:
-        return "host shutdown"
     if deploy_pending:
         return "deploy pending"
     if maintenance_on:

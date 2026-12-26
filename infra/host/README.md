@@ -22,14 +22,8 @@ docker run --rm --privileged -v /:/host alpine:3 \
 | File | Destination | Applies with | Why |
 |---|---|---|---|
 | `systemd/docker.service.d/timeout.conf` | `/etc/systemd/system/docker.service.d/timeout.conf` | `systemctl daemon-reload` | shutting the stack down takes up to ~210 s; systemd's default 90 s always SIGKILLed dockerd mid world-save |
-| `systemd/misplease-shutdown.service` | `/etc/systemd/system/misplease-shutdown.service` | `systemctl daemon-reload && systemctl enable --now misplease-shutdown.service` | runs before `docker.service` stops |
-| `systemd/misplease-shutdown.sh` | `/usr/local/sbin/misplease-shutdown.sh` (mode 755) | immediately | thaws paused game containers and writes `.hibernate-shutdown` so the hibernate agent does not re-freeze them while Docker stops the stack |
 
-Without the shutdown unit, a host shutdown (Hyper-V Manager, Windows shutdown,
-`poweroff`) makes Docker send `SIGTERM` to paused containers; they stay frozen
-until their grace period expires and are then force-killed, skipping the
-graceful Paper shutdown. The unit's `ExecStop` unpauses them first, so Docker's
-normal stop signal reaches the JVMs. On boot, `ExecStart` removes the marker.
+That is the only host-level setting we need.
 
 ## Logging: no daemon config on purpose
 
