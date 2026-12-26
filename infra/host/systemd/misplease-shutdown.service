@@ -1,0 +1,13 @@
+[Unit]
+Description=Thaw hibernated misplease servers before Docker stops
+Before=docker.service shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/rm -f /home/mis/misplease/.hibernate-shutdown
+ExecStop=/usr/local/sbin/misplease-shutdown.sh
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

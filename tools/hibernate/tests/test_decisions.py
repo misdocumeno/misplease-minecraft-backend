@@ -26,6 +26,7 @@ class FreezeBlockerTest(unittest.TestCase):
                 backup_running=False,
                 wake_requested=False,
                 has_rcon_password=True,
+                shutdown_requested=False,
             )
         )
 
@@ -36,8 +37,10 @@ class FreezeBlockerTest(unittest.TestCase):
             backup_running=False,
             wake_requested=False,
             has_rcon_password=True,
+            shutdown_requested=False,
         )
         for key, expected in [
+            ("shutdown_requested", "host shutdown"),
             ("deploy_pending", "deploy pending"),
             ("maintenance_on", "maintenance on"),
             ("backup_running", "backup running"),
@@ -54,11 +57,12 @@ class FreezeBlockerTest(unittest.TestCase):
                 backup_running=False,
                 wake_requested=False,
                 has_rcon_password=False,
+                shutdown_requested=False,
             ),
             "no RCON password",
         )
 
-    def test_deploy_wins_over_everything(self):
+    def test_shutdown_wins_over_everything(self):
         self.assertEqual(
             freeze_blocker(
                 deploy_pending=True,
@@ -66,8 +70,9 @@ class FreezeBlockerTest(unittest.TestCase):
                 backup_running=True,
                 wake_requested=True,
                 has_rcon_password=False,
+                shutdown_requested=True,
             ),
-            "deploy pending",
+            "host shutdown",
         )
 
 

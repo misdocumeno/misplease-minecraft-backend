@@ -35,6 +35,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -82,6 +83,9 @@ PRESENCE_KEY = "misplease:presence:proxy"
 MAINTENANCE_KEY = "misplease:maintenance"
 
 MISPLEASE_ROOT = Path(os.getenv("MISPLEASE_ROOT", "/home/mis/misplease"))
+# Written by the host shutdown unit before Docker stops. The agent must not
+# re-freeze a server that was thawed for shutdown.
+SHUTDOWN_MARKER = MISPLEASE_ROOT / ".hibernate-shutdown"
 RCON_PASSWORD = os.getenv("RCON_PASSWORD", "")
 RCON_PORT = int(os.getenv("RCON_PORT", "25575"))
 CGROUP_ROOT = Path(os.getenv("HIBERNATE_CGROUP_ROOT", "/sys/fs/cgroup"))
@@ -319,6 +323,10 @@ def is_paused(server: str) -> bool:
     return out == "true"
 
 
+def shutdown_requested() -> bool:
+    return SHUTDOWN_MARKER.exists()
+
+
 def reconcile() -> None:
     """Trust Docker over Redis: the agent may have restarted while a server slept."""
     state = {}
@@ -336,6 +344,9 @@ def reconcile() -> None:
 
 def freeze(server: str) -> None:
     name = container(server)
+    if shutdown_requested():
+        log(f"{server}: host shutdown requested, not freezing")
+        return
     log(f"{server}: freezing")
 
     if server == "velocity":
@@ -373,6 +384,9 @@ def freeze(server: str) -> None:
         # still be in flight; give it a moment so the freeze never lands on a write.
         time.sleep(3)
 
+    if shutdown_requested():
+        log(f"{server}: host shutdown requested during freeze, not pausing")
+        return
     res = docker("pause", name)
     if res.returncode != 0:
         log(f"{server}: pause failed: {res.stderr.strip()}")
@@ -518,6 +532,7 @@ def tick() -> None:
             backup_running=backup_running(),
             wake_requested=wake_requested(server),
             has_rcon_password=bool(RCON_PASSWORD),
+            shutdown_requested=shutdown_requested(),
         )
         if reason:
             log(f"{server}: empty {idle:.0f}s but {reason}, staying awake")
@@ -598,7 +613,16 @@ def run() -> None:
         time.sleep(POLL_SECONDS)
 
 
+def handle_shutdown_signal(signum: int, _frame: object) -> None:
+    # PID 1 ignores default SIGTERM, so install a handler to exit cleanly
+    # instead of letting Docker force-kill the container after its grace period.
+    log(f"signal {signum}: exiting")
+    raise SystemExit(0)
+
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, handle_shutdown_signal)
+    signal.signal(signal.SIGINT, handle_shutdown_signal)
     if len(sys.argv) > 1 and sys.argv[1] == "once":
         tick()
     else:
