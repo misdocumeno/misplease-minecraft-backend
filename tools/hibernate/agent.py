@@ -101,6 +101,8 @@ hang_failures: dict[str, int] = {}
 hang_alerted: dict[str, bool] = {}
 # server -> it answered at least one probe since it last started
 hang_baseline: dict[str, bool] = {}
+# server -> host cgroup dir, remembered so shutdown thaw needs no Docker API
+cgroup_dirs: dict[str, Path] = {}
 
 
 def log(msg: str) -> None:
@@ -187,7 +189,9 @@ def cgroup_dir(name: str) -> Path:
     cid = docker("inspect", "-f", "{{.Id}}", container(name)).stdout.strip()
     if not cid:
         raise RuntimeError(f"cannot resolve container id for {name}")
-    return CGROUP_ROOT / "system.slice" / f"docker-{cid}.scope"
+    path = CGROUP_ROOT / "system.slice" / f"docker-{cid}.scope"
+    cgroup_dirs[name] = path
+    return path
 
 
 def rcon(server: str, command: str, timeout: int = 20) -> str:
@@ -318,8 +322,11 @@ def clear_wake(server: str) -> None:
 
 
 def is_paused(server: str) -> bool:
-    out = docker("inspect", "-f", "{{.State.Paused}}", container(server)).stdout.strip()
-    return out == "true"
+    out = docker("inspect", "-f", "{{.State.Paused}} {{.Id}}", container(server)).stdout.strip()
+    parts = out.split()
+    if len(parts) == 2:
+        cgroup_dirs[server] = CGROUP_ROOT / "system.slice" / f"docker-{parts[1]}.scope"
+    return bool(parts) and parts[0] == "true"
 
 
 def reconcile() -> None:
@@ -621,21 +628,31 @@ def handle_shutdown_signal(signum: int, _frame: object) -> None:
 
 
 def thaw_all_for_shutdown() -> None:
-    # Two passes cover a freeze that was already past its pause call when the
-    # signal arrived. Docker's default stop grace for this container is 10 s.
+    """Release the cgroup freezer directly; dockerd's API is already shutting down.
+
+    During host shutdown Docker sends SIGTERM to every container and then stops
+    accepting API calls, so the usual `docker unpause` path can hang until this
+    container's 10 s grace expires. Writing `0` to the container scope's
+    `cgroup.freeze` thaws the JVM, and Docker's already-pending SIGTERM is then
+    delivered so Paper shuts down gracefully. Two passes cover a freeze that was
+    already past its pause call when the signal arrived.
+    """
     for attempt in (1, 2):
         for server in SERVERS:
+            cg = cgroup_dirs.get(server)
+            if cg is None:
+                log(f"{server}: no remembered cgroup, cannot thaw for shutdown")
+                continue
+            path = cg / "cgroup.freeze"
             try:
-                if not is_paused(server):
+                if path.read_text().strip() != "1":
                     continue
-                log(f"{server}: unpausing for shutdown")
-                res = docker("unpause", container(server))
-                if res.returncode != 0:
-                    log(f"{server}: shutdown unpause failed: {res.stderr.strip()}")
-            except Exception as e:
-                log(f"{server}: shutdown unpause failed: {e}")
+                log(f"{server}: thawing cgroup for shutdown")
+                path.write_text("0")
+            except OSError as e:
+                log(f"{server}: shutdown thaw failed: {e}")
         if attempt == 1:
-            time.sleep(2)
+            time.sleep(1)
 
 
 def main() -> None:
