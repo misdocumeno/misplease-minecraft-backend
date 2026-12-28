@@ -510,3 +510,9 @@ plugins:
       - "26.2"
       - "26.3"
       - "26.4"
+  - name: GetWorldName
+    source: github
+    version: v0.1.0
+    filename: GetWorldName-0.1.0.jar
+    url: https://api.github.com/repos/misdocumeno/GetWorldName/releases/tags/v0.1.0
+    sha256: 1b8ab96255581b82d4aef8bdb514b8301a79e27adebd761620d71b57e4911292
