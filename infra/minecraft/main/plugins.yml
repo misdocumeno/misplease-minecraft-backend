@@ -65,11 +65,13 @@ plugins:
   - name: FastAsyncWorldEdit
     source: modrinth
     slug: fastasyncworldedit
+  # Fork of dev (2026.4) + Slimefun5 hook support (upstream PR #3099).
+  # Built for 26.3 (NMS v26_3 only). Switch back to upstream once merged/released.
   - name: SuperiorSkyblock2
-    source: jenkins
-    server: https://hub.bg-software.com
-    job: SuperiorSkyblock2 - Stable Builds
-    jar: /^SuperiorSkyblock2-[0-9]/
+    source: github
+    repo: misdocumeno/SuperiorSkyblock2
+    version: v2026.4-slimefun5.1
+    jar: /^SuperiorSkyblock2-2026\.4-slimefun5\.1\.jar$/
   - name: PlotSquared
     source: git
     repo: https://github.com/IntellectualSites/PlotSquared.git

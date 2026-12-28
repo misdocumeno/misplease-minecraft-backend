@@ -294,11 +294,11 @@ plugins:
       - "26.2"
       - "26.3"
   - name: SuperiorSkyblock2
-    source: jenkins
-    version: "11"
-    filename: SuperiorSkyblock2-2026.3.jar
-    url: https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20Stable%20Builds/11/artifact/target/SuperiorSkyblock2-2026.3.jar
-    sha256: 552a9ad27b2ccf0b6a8e124805220333c125e361a992a8e82deb62088ba831c1
+    source: github
+    version: v2026.4-slimefun5.1
+    filename: SuperiorSkyblock2-2026.4-slimefun5.1.jar
+    url: https://api.github.com/repos/misdocumeno/SuperiorSkyblock2/releases/tags/v2026.4-slimefun5.1
+    sha256: 361e603704eea816a2b1170aa8282a7cbc7e35d8475adf6cfa0fd16f4a41617c
   - name: PlotSquared
     source: git
     version: b8adab234e45d1357395fc745566d397ff20498b
