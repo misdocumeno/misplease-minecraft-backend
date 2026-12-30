@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AuthService } from '@/domain/services/AuthService'
 import { CaseSensitivityUsernamePolicy } from '@/domain/policies/CaseSensitivityUsernamePolicy'
+import { PasswordSchema, UsernameSchema } from './schemas'
 
 type RegisterResult =
     | { type: 'Success'; uuid: string }
@@ -8,8 +9,8 @@ type RegisterResult =
     | { type: 'UsernameAlreadyTaken' }
 
 const RegisterSchema = z.object({
-    username: z.string().regex(/[a-zA-Z0-9_]{3,16}/),
-    password: z.string().regex(/[!-~]{3,}/),
+    username: UsernameSchema,
+    password: PasswordSchema,
 })
 
 export class RegisterUseCase {

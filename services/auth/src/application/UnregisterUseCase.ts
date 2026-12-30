@@ -1,12 +1,11 @@
 import { z } from 'zod'
 import { AuthService } from '@/domain/services/AuthService'
 import { CaseSensitivityUsernamePolicy } from '@/domain/policies/CaseSensitivityUsernamePolicy'
+import { UsernameSchema } from './schemas'
 
 type UnregisterResult = { type: 'Success'; username: string } | { type: 'InvalidCredentials' } | { type: 'NotFound' }
 
-const Schema = z.object({
-    username: z.string().regex(/^[a-zA-Z0-9_]{3,16}$/),
-})
+const Schema = z.object({ username: UsernameSchema })
 
 /**
  * Deletes the player's login row (auth.players) and nothing else: no session,
