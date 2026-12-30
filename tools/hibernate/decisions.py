@@ -154,3 +154,76 @@ def tick_due(
     if not sleeping:
         return True
     return (now - last_tick) >= poll_seconds
+
+
+def _escape_label(value: str) -> str:
+    return str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+def render_metrics(
+    *,
+    servers: list[str],
+    asleep: dict[str, bool],
+    memory_bytes: dict[str, int | None],
+    freezes: dict[str, int],
+    wakes: dict[str, int],
+    dry_run: bool,
+) -> str:
+    """Render the hibernate agent's Prometheus text exposition.
+
+    Pure so it can be tested without HTTP or cgroups. A missing memory reading is
+    omitted rather than reported as 0: 0 bytes would look like a fully reclaimed
+    server instead of a failed read.
+    """
+    lines: list[str] = []
+
+    def emit(
+        name: str,
+        help_text: str,
+        kind: str,
+        samples: list[tuple[dict[str, str], int]],
+    ) -> None:
+        lines.append(f"# HELP {name} {help_text}")
+        lines.append(f"# TYPE {name} {kind}")
+        for labels, value in samples:
+            labels_text = ""
+            if labels:
+                pairs = ",".join(f'{key}="{_escape_label(val)}"' for key, val in labels.items())
+                labels_text = "{" + pairs + "}"
+            lines.append(f"{name}{labels_text} {value}")
+
+    emit(
+        "hibernate_asleep",
+        "Whether the managed server is currently frozen (1) or awake (0).",
+        "gauge",
+        [({"server": server}, 1 if asleep.get(server) else 0) for server in servers],
+    )
+    emit(
+        "hibernate_memory_current_bytes",
+        "cgroup v2 memory.current for the managed server.",
+        "gauge",
+        [
+            ({"server": server}, memory_bytes[server])
+            for server in servers
+            if memory_bytes.get(server) is not None
+        ],
+    )
+    emit(
+        "hibernate_freezes_total",
+        "Freeze operations completed by the agent since start.",
+        "counter",
+        [({"server": server}, freezes.get(server, 0)) for server in servers],
+    )
+    emit(
+        "hibernate_wakes_total",
+        "Thaw operations completed by the agent since start.",
+        "counter",
+        [({"server": server}, wakes.get(server, 0)) for server in servers],
+    )
+    emit(
+        "hibernate_dry_run",
+        "1 when HIBERNATE_DRY_RUN is enabled (freezes are only logged).",
+        "gauge",
+        [({}, 1 if dry_run else 0)],
+    )
+    return "\n".join(lines) + "\n"

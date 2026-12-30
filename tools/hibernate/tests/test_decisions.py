@@ -10,6 +10,7 @@ from decisions import (  # noqa: E402
     maintenance_enabled,
     presence_age_seconds,
     redis_endpoint,
+    render_metrics,
     server_is_empty,
     should_reclaim,
     tick_due,
@@ -221,6 +222,62 @@ class RedisCommandTest(unittest.TestCase):
         self.assertEqual("s3cret", kwargs["env"]["REDISCLI_AUTH"])
         for flag in ("-h", "redis", "-p", "6379", "-n", "0", "PING"):
             self.assertIn(flag, cmd[0])
+
+
+class RenderMetricsTest(unittest.TestCase):
+    def test_renders_state_memory_and_counters(self):
+        text = render_metrics(
+            servers=["main", "tech"],
+            asleep={"main": True, "tech": False},
+            memory_bytes={"main": 128 * 1024 * 1024, "tech": None},
+            freezes={"main": 3},
+            wakes={"main": 2, "tech": 1},
+            dry_run=False,
+        )
+        self.assertIn("# TYPE hibernate_asleep gauge\n", text)
+        self.assertIn('hibernate_asleep{server="main"} 1', text)
+        self.assertIn('hibernate_asleep{server="tech"} 0', text)
+        self.assertIn('hibernate_memory_current_bytes{server="main"} 134217728', text)
+        # A failed read is omitted instead of reported as 0 bytes.
+        self.assertNotIn('hibernate_memory_current_bytes{server="tech"}', text)
+        self.assertIn('hibernate_freezes_total{server="main"} 3', text)
+        self.assertIn('hibernate_freezes_total{server="tech"} 0', text)
+        self.assertIn('hibernate_wakes_total{server="main"} 2', text)
+        self.assertIn('hibernate_wakes_total{server="tech"} 1', text)
+        self.assertIn("hibernate_dry_run 0", text)
+        self.assertTrue(text.endswith("\n"))
+        self.assertNotIn("\n\n", text)
+
+    def test_dry_run_flag_and_label_escaping(self):
+        text = render_metrics(
+            servers=['we"ird\\name'],
+            asleep={},
+            memory_bytes={},
+            freezes={},
+            wakes={},
+            dry_run=True,
+        )
+        self.assertIn('hibernate_asleep{server="we\\"ird\\\\name"} 0', text)
+        self.assertIn("hibernate_dry_run 1", text)
+        self.assertNotIn('hibernate_memory_current_bytes{', text)
+
+
+class AgentMetricsTest(unittest.TestCase):
+    def test_metrics_text_uses_published_state_and_counters(self):
+        from unittest import mock
+
+        with (
+            mock.patch.object(agent, "SERVERS", ["main", "tech"]),
+            mock.patch.object(agent, "published", {"main": "asleep", "tech": "awake"}),
+            mock.patch.object(agent, "freezes", {"main": 1}),
+            mock.patch.object(agent, "wakes", {}),
+            mock.patch.object(agent, "memory_current", return_value=None),
+            mock.patch.object(agent, "DRY_RUN", False),
+        ):
+            text = agent.metrics_text()
+        self.assertIn('hibernate_asleep{server="main"} 1', text)
+        self.assertIn('hibernate_asleep{server="tech"} 0', text)
+        self.assertIn('hibernate_freezes_total{server="main"} 1', text)
 
 
 if __name__ == "__main__":

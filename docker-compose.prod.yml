@@ -394,6 +394,8 @@ services:
       HIBERNATE_HANG_RESTART_AFTER: ${HIBERNATE_HANG_RESTART_AFTER:-6}
       DEPLOY_ALERT_WEBHOOK: ${DEPLOY_ALERT_WEBHOOK:-}
       HIBERNATE_DRY_RUN: ${HIBERNATE_DRY_RUN:-1}
+      # Prometheus exposition scraped by vmagent on the shared compose network.
+      HIBERNATE_METRICS_ADDR: ${HIBERNATE_METRICS_ADDR:-0.0.0.0:9102}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       # Host cgroup v2 (systemd scope per container), writable for memory.reclaim.

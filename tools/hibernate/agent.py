@@ -40,8 +40,10 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 # Pure decisions live in decisions.py so they can be tested without root/docker.
@@ -52,6 +54,7 @@ from decisions import (  # noqa: E402
     maintenance_enabled,
     presence_age_seconds,
     redis_endpoint,
+    render_metrics,
     server_is_empty,
     should_reclaim,
     tick_due,
@@ -78,6 +81,8 @@ ALERT_WEBHOOK = os.getenv("DEPLOY_ALERT_WEBHOOK", "")
 # while Redis or Docker is being recreated; a stuck loop is not: frozen backends
 # cannot wake until it recovers.
 ALERT_AFTER_FAILURES = int(os.getenv("HIBERNATE_ALERT_AFTER_FAILURES", "4"))
+# Prometheus exposition for vmagent (scraped inside the compose network).
+METRICS_ADDR = os.getenv("HIBERNATE_METRICS_ADDR", "0.0.0.0:9102")
 
 STATE_KEY = "misplease:hibernate:state"
 WAKE_PREFIX = "misplease:hibernate:wake:"
@@ -105,6 +110,9 @@ hang_baseline: dict[str, bool] = {}
 cgroup_dirs: dict[str, Path] = {}
 # server -> persistent MCRcon connection (single-threaded agent loop)
 rcon_clients: dict[str, object] = {}
+# server -> completed freeze/thaw operations since agent start (exposed as metrics)
+freezes: dict[str, int] = {}
+wakes: dict[str, int] = {}
 
 
 def log(msg: str) -> None:
@@ -420,6 +428,7 @@ def freeze(server: str) -> None:
         log(f"{server}: pause failed: {res.stderr.strip()}")
         return
     set_state(server, "asleep")
+    freezes[server] = freezes.get(server, 0) + 1
     reclaim(server)
 
 
@@ -470,6 +479,7 @@ def thaw(server: str) -> None:
         log(f"{server}: unpause failed: {res.stderr.strip()}")
         return
     set_state(server, "awake")
+    wakes[server] = wakes.get(server, 0) + 1
     # Restart the idle clock. Presence only changes when someone joins or leaves,
     # so it still says "empty since hours ago" right after a wake; without this a
     # thawed server freezes again on the next tick, in the middle of the join.
@@ -576,9 +586,77 @@ def asleep_now() -> list[str]:
     return [s for s in SERVERS if published.get(s) == "asleep"]
 
 
+def memory_current(server: str) -> int | None:
+    """Read cgroup v2 `memory.current` for a managed server, or None if unknown."""
+    cg = cgroup_dirs.get(server)
+    if cg is None:
+        try:
+            cg = cgroup_dir(server)
+        except Exception:
+            return None
+    try:
+        return int((cg / "memory.current").read_text().strip())
+    except OSError:
+        # The container may have been recreated since the path was remembered.
+        try:
+            cg = cgroup_dir(server)
+            return int((cg / "memory.current").read_text().strip())
+        except Exception:
+            return None
+
+
+def metrics_text() -> str:
+    return render_metrics(
+        servers=SERVERS,
+        asleep={s: published.get(s) == "asleep" for s in SERVERS},
+        memory_bytes={s: memory_current(s) for s in SERVERS},
+        freezes=dict(freezes),
+        wakes=dict(wakes),
+        dry_run=DRY_RUN,
+    )
+
+
+class MetricsHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        if self.path == "/metrics":
+            body = metrics_text().encode()
+            status = 200
+        elif self.path == "/healthz":
+            body = b"ok\n"
+            status = 200
+        else:
+            body = b"not found\n"
+            status = 404
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        # vmagent scrapes every 30s; do not flood the agent log with access lines.
+        return
+
+
+def start_metrics_server() -> ThreadingHTTPServer:
+    host, _, port_text = METRICS_ADDR.rpartition(":")
+    bind_host = host or "0.0.0.0"
+    port = int(port_text) if port_text else 9102
+    server = ThreadingHTTPServer((bind_host, port), MetricsHandler)
+    thread = threading.Thread(target=server.serve_forever, name="metrics", daemon=True)
+    thread.start()
+    log(f"metrics listening on http://{bind_host}:{port}/metrics")
+    return server
+
+
 def run() -> None:
     log(f"hibernate agent: servers={SERVERS} after={AFTER_SECONDS:.0f}s "
         f"step={RECLAIM_STEP_MB} MiB floor={RECLAIM_FLOOR_MB} MiB dry_run={DRY_RUN}")
+    try:
+        start_metrics_server()
+    except OSError as e:
+        # Metrics are useful but not worth losing hibernation over.
+        log(f"metrics server failed to start on {METRICS_ADDR}: {e}")
     if not RCON_PASSWORD:
         log("RCON_PASSWORD is empty: freezing is disabled")
     failures = 0
