@@ -10,7 +10,7 @@ Prometheus/Loki/Tempo would push it into swap.
 | `victoria-traces` | OTLP traces store, 14 d | yes (idle until instrumented) |
 | `victoria-logs` | logs store, 7 d | yes |
 | `fluent-bit` | container logs -> VictoriaLogs | yes (~4 MB) |
-| `vmagent` | scrapes node-exporter + cAdvisor + gate -> VictoriaMetrics | yes (~5 MB) |
+| `vmagent` | scrapes node-exporter + cAdvisor + gate + hibernate -> VictoriaMetrics | yes (~5 MB) |
 | `node-exporter` | host metrics | yes (~2 MB) |
 | `cadvisor` | per-container metrics | yes (~12 MB) |
 | `vtagent` | OTLP/gRPC trace receiver -> VictoriaTraces | yes (~3 MB) |
@@ -100,10 +100,12 @@ Tempo API (`/select/tempo`), so TraceQL and Traces Drilldown both work.
 
 - Log pipeline: `tools/obs/fluent-bit/`.
 - Metric scraping: `tools/obs/vmagent/vmagent.yml` (cAdvisor/node-exporter flags
-  live in `docker-compose.obs.yml`).
+  live in `docker-compose.obs.yml`). Sources: node-exporter `:9100`, cAdvisor
+  `:8080`, gate `misplease-gate:9101`, hibernate agent `misplease-hibernate:9102`.
 - Datasources: `tools/obs/grafana/provisioning/datasources/datasources.yml`.
 - Dashboards: `tools/obs/grafana/dashboards/*.json` (file provider, `misplease`
-  folder). `misplease-host.json` is the RAM/CPU/disk one.
+  folder). `misplease-host.json` is the RAM/CPU/disk one;
+  `misplease-hibernate.json` covers hibernation and gate wake behaviour.
 
 ## Rules
 

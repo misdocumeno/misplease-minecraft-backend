@@ -1,0 +1,239 @@
+{
+  "uid": "misplease-hibernate",
+  "title": "misplease / hibernation & gate",
+  "tags": ["misplease", "hibernate"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "editable": true,
+  "time": { "from": "now-24h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Host RAM available",
+      "datasource": { "type": "prometheus", "uid": "vm" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "min", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "available",
+          "expr": "node_memory_MemAvailable_bytes{job=\"node\"}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Backend memory (cgroup current)",
+      "datasource": { "type": "prometheus", "uid": "vm" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "min"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{server}}",
+          "expr": "hibernate_memory_current_bytes{job=\"hibernate\"}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Asleep per server (1 = frozen)",
+      "datasource": { "type": "prometheus", "uid": "vm" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "step",
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{server}}",
+          "expr": "hibernate_asleep{job=\"hibernate\"}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Backend freezes / wakes (since agent start)",
+      "datasource": { "type": "prometheus", "uid": "vm" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{server}} freezes",
+          "expr": "hibernate_freezes_total{job=\"hibernate\"}"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "{{server}} wakes",
+          "expr": "hibernate_wakes_total{job=\"hibernate\"}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Gate asleep and held logins",
+      "datasource": { "type": "prometheus", "uid": "vm" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "step",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "gate asleep (1 = yes)",
+          "expr": "gate_asleep{job=\"gate\"}"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "held logins",
+          "expr": "gate_held_logins{job=\"gate\"}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Gate wake requests and failures (total)",
+      "datasource": { "type": "prometheus", "uid": "vm" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "wake requests",
+          "expr": "gate_wake_requests_total{job=\"gate\"}"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "wake failures",
+          "expr": "gate_wake_failures_total{job=\"gate\"}"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "UDP (Bedrock) wakes",
+          "expr": "gate_udp_wakes_total{job=\"gate\"}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Gate status cache (total)",
+      "datasource": { "type": "prometheus", "uid": "vm" },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 24 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "cache hits",
+          "expr": "gate_status_cache_hits_total{job=\"gate\"}"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "cache misses",
+          "expr": "gate_status_cache_misses_total{job=\"gate\"}"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "upstream fetches",
+          "expr": "gate_status_upstream_fetches_total{job=\"gate\"}"
+        }
+      ]
+    }
+  ]
+}

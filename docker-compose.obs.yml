@@ -129,8 +129,9 @@ services:
     logging: *logging
 
   # Per-container metrics. Needs the host cgroup tree and docker state.
+  # v0.62 reads Docker 29's containerd snapshotter store; v0.51 saw no containers.
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.51.0
+    image: ghcr.io/google/cadvisor:v0.62.0
     container_name: misplease-obs-cadvisor
     restart: unless-stopped
     privileged: true

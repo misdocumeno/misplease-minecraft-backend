@@ -19,3 +19,8 @@ scrape_configs:
   - job_name: gate
     static_configs:
       - targets: ["misplease-gate:9101"]
+
+  # Hibernate agent: per-server asleep state, cgroup memory, freeze/wake counters.
+  - job_name: hibernate
+    static_configs:
+      - targets: ["misplease-hibernate:9102"]
