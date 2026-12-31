@@ -15,15 +15,19 @@ a throwaway privileged container:
 docker run --rm --privileged -v /:/host alpine:3 \
   sh -c 'mkdir -p /host/etc/systemd/system/docker.service.d /host/usr/local/sbin \
          && install -m 644 /host/tmp/timeout.conf /host/etc/systemd/system/docker.service.d/timeout.conf \
-         && install -m 644 /host/tmp/misplease-shutdown.service /host/etc/systemd/system/misplease-shutdown.service \
-         && install -m 755 /host/tmp/misplease-shutdown.sh /host/usr/local/sbin/misplease-shutdown.sh'
+         && install -m 644 /host/tmp/prestop.conf /host/etc/systemd/system/docker.service.d/prestop.conf \
+         && install -m 755 /host/tmp/misplease-prestop.sh /host/usr/local/sbin/misplease-prestop.sh \
+         && install -m 755 /host/tmp/misplease-poststart.sh /host/usr/local/sbin/misplease-poststart.sh'
 ```
 
 | File | Destination | Applies with | Why |
 |---|---|---|---|
 | `systemd/docker.service.d/timeout.conf` | `/etc/systemd/system/docker.service.d/timeout.conf` | `systemctl daemon-reload` | shutting the stack down takes up to ~210 s; systemd's default 90 s always SIGKILLed dockerd mid world-save |
+| `systemd/docker.service.d/prestop.conf` | `/etc/systemd/system/docker.service.d/prestop.conf` | `systemctl daemon-reload` | runs the pre-stop script before systemd signals dockerd, and restores restart policies on start |
+| `usr/local/sbin/misplease-prestop.sh` | `/usr/local/sbin/misplease-prestop.sh` | immediate | stops proxy/main/tech while Redis/DB are still up; otherwise Docker stops everything at once and main times out, waits on Moonrise, and gets force-killed at 90 s |
+| `usr/local/sbin/misplease-poststart.sh` | `/usr/local/sbin/misplease-poststart.sh` | immediate | restores `unless-stopped` after the pre-stop script temporarily switches the game containers to `always` so they restart on boot |
 
-That is the only host-level setting we need.
+Verified 2026-12-31: with all servers hibernating, `Stop-VM` took ~35 s (down from ~94 s), proxy/main/tech exited gracefully with Redis/DB up, and all containers came back on boot with `unless-stopped` restored.
 
 ## Logging: no daemon config on purpose
 
